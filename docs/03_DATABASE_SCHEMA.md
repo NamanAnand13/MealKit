@@ -686,7 +686,7 @@ The following items need approval before implementation or before the related sc
 12. **Cart lifecycle and audit scope:** cart persistence/expiry, post-checkout clearing, and multiple-device behavior; whether audit records are required for MVP, which events to retain, and audit retention/redaction rules.
 13. **Notification records:** whether notification delivery attempts need a persisted table, which channel/provider is used, and retry/deduplication policy. Notification infrastructure is not introduced by this schema proposal.
 
-The files `06_BUSINESS_RULES.md`, `08_TASK_LOG.md`, and `09_DECISIONS.md` were empty at review time, so no additional policy decisions could be verified there.
+When this schema proposal was prepared, `06_BUSINESS_RULES.md`, `08_TASK_LOG.md`, and `09_DECISIONS.md` were incomplete; details not yet established in those sources were provisional and required later validation.
 
 ## 13. Schema Summary
 

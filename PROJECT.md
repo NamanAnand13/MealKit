@@ -59,7 +59,7 @@ The `docs/` directory is the source of truth for project information:
 - [`08_TASK_LOG.md`](docs/08_TASK_LOG.md)
 - [`09_DECISIONS.md`](docs/09_DECISIONS.md)
 - [`10_TESTING_STRATEGY.md`](docs/10_TESTING_STRATEGY.md)
-- [`CHANGELOG.md`](docs/CHANGELOG.md)
+- [`CHANGELOG.md`](CHANGELOG.md)
 
 Before implementation, read the relevant documentation, the development roadmap, the task log, and existing decisions. Do not silently change documented business rules, database structures, API contracts, architecture, or requirements.
 

@@ -45,7 +45,7 @@ Whenever a task changes requirements, architecture, database schema, API contrac
 - Update the relevant documentation.
 - Update `docs/08_TASK_LOG.md`.
 - Record important decisions in `docs/09_DECISIONS.md`.
-- Update `docs/CHANGELOG.md` for meaningful project changes.
+- Update the root `CHANGELOG.md` for meaningful project changes.
 
 Do not update unrelated documents unnecessarily.
 

@@ -8,6 +8,8 @@ The visual decisions below are proposed starting points for implementation plann
 
 The intended implementation stack is React, TypeScript, Vite, and Tailwind CSS.
 
+The MVP includes one-time COD ordering only. Online payment and subscription/wallet screens, states, and copy throughout this document are deferred beyond MVP and are retained as future-scope reference. Do not design or implement online payment UI for the MVP.
+
 ## 1. Design Philosophy
 
 MealBox should feel:
@@ -27,7 +29,7 @@ MealBox should feel:
 4. Use explicit labels instead of icon-only actions for important operations.
 5. Use the same status meaning everywhere: customer, admin, email or notification content, and API state.
 6. Protect customers from duplicate or silently successful actions. Use loading, pending, retry, and error states.
-7. Do not imply an operational outcome that has not been confirmed by the server or payment provider.
+7. Do not imply an operational outcome that has not been confirmed by the server.
 8. Avoid decorative motion. If motion is used, keep it brief and respect reduced-motion preferences.
 
 ## 2. Brand Identity and Visual Direction
@@ -507,12 +509,12 @@ Do not calculate authoritative prices or totals in the client.
 - Address selection or entry
 - Delivery instructions
 - Order summary
-- Payment choice: online or cash on delivery
+- Payment choice: cash on delivery (COD) only
 - Total amount
 - Final submission confirmation
 - Idempotent submission behavior
 
-For online payment:
+**Future-scope online-payment experience — deferred beyond MVP:**
 
 - Create the order as pending payment
 - Use a clear pending-payment state
@@ -521,8 +523,7 @@ For online payment:
 
 For COD:
 
-- Confirm COD as the selected method
-- Do not create or imply an online payment success record
+- Confirm COD as the selected method. Full cash is collected on delivery.
 
 One-time wallet use is optional but the exact UI is unresolved until the wallet combination and payment rules are approved.
 
@@ -534,7 +535,7 @@ One-time wallet use is optional but the exact UI is unresolved until the wallet 
 - Serving size and preparation option
 - Delivery details
 - Exact customer-facing status labels pending approval
-- Clear pending-payment, failed, completed, cancelled, or unavailable states when those transitions are confirmed
+- Approved COD order states; online pending-payment and failed states are future-scope only
 
 One-time orders must not offer cancellation.
 
@@ -593,11 +594,11 @@ Recommended sections:
 - Catalogue
 - Orders
 - Subscriptions
-- Payments
+- Payments — deferred beyond MVP
 - Policies
 - Account or settings
 
-The dashboard should not introduce unapproved metrics. If it is included, it should begin with practical queues: pending orders, payment reconciliation, subscriptions at risk due to insufficient balance, and unavailable catalogue items.
+The dashboard should not introduce unapproved metrics. If it is included for MVP, it should begin with practical COD order queues and unavailable catalogue items. Payment reconciliation and subscription metrics are deferred beyond MVP.
 
 ### Catalogue management
 
@@ -620,7 +621,6 @@ Do not present `isAvailable` as inventory stock management.
 - Full immutable order snapshot
 - Approved manual status controls
 - Disable status transitions that are not allowed
-- Never allow a paid-state claim from a client-supplied success flag
 - Never expose cancellation of one-time orders
 
 ### Subscription management
@@ -632,13 +632,9 @@ Do not present `isAvailable` as inventory stock management.
 - Administrative status changes only for approved transitions
 - Do not expose raw wallet debit or occurrence creation controls
 
-### Payment management
+### Payment management — Deferred beyond MVP
 
-- Payment reconciliation queue
-- Status, purpose, amount, provider reference, and local payment record
-- “Reconcile” action only for approved system/admin access
-- No free-text success or paid status entry
-- COD collection display separate from online verification
+Payment reconciliation UI, online payment records, provider references, and callback states are future-scope only. MVP order management displays COD as the payment method; full cash is collected on delivery.
 
 ### Policy management
 

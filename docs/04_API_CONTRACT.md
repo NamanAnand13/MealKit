@@ -13,6 +13,8 @@ The contract follows:
 
 It does not add or replace confirmed business rules.
 
+The MVP API covers one-time orders paid by COD only. Online payment endpoints, request/response examples, and processing rules in this document are deferred beyond MVP and are retained only as future-scope reference. Subscription and wallet endpoints are also deferred.
+
 ## 1. API Design Overview
 
 MealBox uses one REST API backed by the Spring Boot modular monolith and PostgreSQL. The API is resource-oriented and exposes public DTOs; database entities must not be returned directly.
@@ -23,22 +25,11 @@ The proposed top-level resources are:
 - Product catalogue
 - Carts
 - One-time orders
-- Subscriptions and subscription occurrences
-- Wallet accounts and wallet ledger history
-- Payment attempts
-- Administrative catalogue, order, subscription, payment, and policy operations
+- Administrative catalogue, order, COD-setting, and policy operations
+- Deferred beyond MVP: online payment attempts and provider operations
+- Deferred beyond MVP: subscriptions, subscription occurrences, and wallet accounts/ledger
 
-The API must keep these financial paths separate:
-
-- One-time online payment
-- One-time COD
-- Optional wallet usage for one-time orders
-- Manual wallet top-up
-- Subscription wallet debit
-
-Wallet usage is optional for one-time customers and mandatory for subscriptions. The exact one-time wallet request field, wallet priority, and whether wallet use can be combined with another payment method are **Unresolved** and must not be inferred from the examples below.
-
-A subscription debit is an internal wallet ledger operation. It must not use an external recurring payment endpoint.
+The only MVP payment method is COD. Online payments and associated APIs are not part of MVP.
 
 ## 2. API Conventions
 
@@ -55,7 +46,7 @@ The version is placed in the URL. Breaking changes require a new major version. 
 - Requests and responses use `application/json`.
 - Request and response field names use `camelCase`.
 - Resource identifiers are UUID strings.
-- The server is authoritative for prices, totals, wallet balances, status transitions, and availability.
+- The server is authoritative for prices, totals, payment status, order status transitions, and availability.
 - Unknown request fields should be rejected with `400` or `422` rather than silently persisted.
 
 **Successful resource response:**
@@ -90,14 +81,11 @@ The collection response shape applies to paginated customer and admin resources.
 - Use nested resources for ownership or resource relationships.
 - Use action endpoints only for operations that are not ordinary CRUD.
 - Proposed action suffixes:
-  - `.../initiate` for external payment initiation
-  - `.../reconcile` for server-side payment verification
+  - Online `.../initiate` and `.../reconcile` examples are deferred beyond MVP.
   - `.../cancel` for a supported cancellation action
   - `.../reschedule` for a supported rescheduling action
 
-Stable status and reason values use uppercase snake case where exposed in the API. Codes use uppercase snake case. Proposed examples include `PENDING_PAYMENT`, `INSUFFICIENT_WALLET_BALANCE`, `ONLINE`, `COD`, and `SUBSCRIPTION_WALLET`.
-
-Examples of status values remain proposed until lifecycle decisions are approved.
+Stable status and reason values use uppercase snake case where exposed in the API. Codes use uppercase snake case. One-time order statuses are `PLACED`, `CONFIRMED`, `PREPARING`, `READY_FOR_DISPATCH`, `OUT_FOR_DELIVERY`, `DELIVERED`, `REJECTED`, and `CANCELLED`. Subscription occurrence statuses remain deferred to P10/P11. Provider-specific pending statuses and fields remain deferred to P0-T06.
 
 ### Pagination, filtering, and sorting
 
@@ -120,14 +108,14 @@ Exact sort fields and filter values are proposed and must be backed by approved 
 Example:
 
 ```http
-GET /api/v1/admin/orders?status=PENDING_PAYMENT&page=1&size=20&sort=createdAt,desc
+GET /api/v1/admin/orders?status=PLACED&page=1&size=20&sort=createdAt,desc
 ```
 
 ### Date, time, and timezone handling
 
 - API timestamps use ISO-8601 strings in UTC, such as `2026-12-28T10:30:00Z`.
 - JSON timestamps use `createdAt`, `updatedAt`, `processedAt`, and `scheduledFor` as appropriate.
-- Recurrence configuration uses an approved IANA timezone string; exact schedule fields are unresolved.
+- Recurrence configuration is deferred beyond MVP.
 - The API must not accept a client-supplied processed or generated timestamp as authoritative.
 
 The database stores instants in `TIMESTAMPTZ` and schedule timezone separately.
@@ -136,15 +124,16 @@ The database stores instants in `TIMESTAMPTZ` and schedule timezone separately.
 
 - API money values use decimal strings, never JSON numbers, for example `"499.00"`.
 - Every monetary response includes `currency`, proposed as `INR`.
-- A currency or monetary field must not be accepted from a customer as an authoritative checkout or wallet value.
+- A currency or monetary field must not be accepted from a customer as an authoritative checkout value.
 - The database uses `NUMERIC(12,2)`. Currency confirmation remains unresolved.
 
 ## 3. Authentication and Authorization
 
 **Confirmed:**
 
-- Customers create an account to manage orders and subscriptions.
-- An admin portal is required.
+- Customers create an account to manage orders.
+- Customer authentication uses a verified phone number and OTP; guest checkout is not allowed.
+- The MVP uses one separate admin identity with role `ADMIN`; there is no public admin signup or role hierarchy.
 - Protected APIs must enforce authentication and authorization on every request.
 - Customer APIs must only access resources owned by the authenticated customer.
 
@@ -154,32 +143,27 @@ Spring Security should use one approved authentication mechanism for customer an
 
 **Unresolved:**
 
+- OTP provider and OTP delivery/throttling/expiry
 - Session cookies versus JWTs
-- Identity provider
-- Account registration and recovery
-- Guest checkout
-- MFA
-- Admin role names and permission matrix
+- Admin provisioning and MFA
 - Customer account deletion
 
-No endpoint below should be considered confirmed until authentication decisions are approved.
+These unresolved items affect implementation mechanism, not the approved DEC-026 authentication or guest-checkout requirements. No endpoint below is confirmed merely because it is listed as a proposed REST shape.
 
 ### Customer access
 
 - `/api/v1/me/**`
 - `/api/v1/cart/**`
 - `/api/v1/orders/**`
-- `/api/v1/subscriptions/**`
-- `/api/v1/wallet/**`
-- `/api/v1/payments/**`
+- `/api/v1/payments/**` — deferred beyond MVP
 
 require a customer identity.
 
-Customers may view and manage only their own profile, addresses, cart, orders, subscriptions, wallet, and payment attempts.
+Customers may view and manage only their own profile, addresses, cart, and one-time COD orders. Payment-attempt access is deferred beyond MVP; subscription and wallet access is also deferred.
 
 ### Admin access
 
-All `/api/v1/admin/**` endpoints require an authenticated admin identity with the required approved permission. If `/api/v1/admin/**` is used in a single frontend, the exact role/permission matrix remains unresolved.
+All `/api/v1/admin/**` endpoints require an authenticated identity assigned the approved `ADMIN` role. Fine-grained permissions are not part of the MVP.
 
 ### Proposed authorization rules
 
@@ -188,15 +172,11 @@ All `/api/v1/admin/**` endpoints require an authenticated admin identity with th
 | Customer profile and addresses | Customer owner |
 | Cart | Customer owner |
 | One-time order | Customer owner |
-| Subscription | Customer owner |
-| Wallet read/top-up | Customer owner |
-| Payment initiation | Customer owner |
-| Payment reconciliation | Trusted provider callback, internal background processing, or approved admin/system operation |
+| Online payment initiation/reconciliation | Future scope only; not an MVP API |
 | Catalogue read | Public or customer |
 | Catalogue write | Approved admin |
 | Order status update | Approved admin |
-| Subscription administrative view/update | Approved admin |
-| Payment reconciliation and view | Approved admin |
+| Online payment reconciliation and view | Future scope only; not an MVP API |
 | Policy terms update | Approved admin |
 
 ## 4. Common Response Structure
@@ -212,7 +192,7 @@ Acceptable status codes:
 - `202 Accepted`: accepted for asynchronous verification or processing
 - `204 No Content`: successful delete or cancellation with no response body
 
-`POST /orders/checkout` is the only operation where `202` is normal for a pending online payment.
+`POST /orders/checkout` returns a created COD order for MVP. Pending online-payment responses are deferred beyond MVP.
 
 ### Resource timestamps
 
@@ -264,7 +244,7 @@ This header and version format are proposed. A `409 Conflict` is returned if the
 | `429` | Request rate limit, if limits are implemented |
 | `503` | Approved temporary provider or operational dependency failure |
 
-`202 Accepted` is not an error status. It may describe a successfully accepted operation whose provider verification or other asynchronous processing remains pending. Pending payment is a normal processing state and must be checked through a GET endpoint or reconciled by an authorized background/provider process.
+`202 Accepted` is not an error status. It may describe a successfully accepted operation whose asynchronous processing remains pending. Online-payment pending states and related GET/reconciliation behavior are future scope only.
 
 ### Stable error codes
 
@@ -281,9 +261,9 @@ This header and version format are proposed. A `409 Conflict` is returned if the
 | `INVALID_CART` | `422` | Cart is empty or contains invalid lines |
 | `INSUFFICIENT_WALLET_BALANCE` | `422` | Wallet cannot cover a requested debit |
 | `SUBSCRIPTION_CUTOFF_PASSED` | `422` | Cancellation/rescheduling cutoff has passed |
-| `PAYMENT_NOT_CONFIRMED` | `422` | An operation requiring successful payment was attempted before provider confirmation |
-| `PAYMENT_FAILED` | `422` | Verified provider payment failed |
-| `PAYMENT_PROVIDER_UNAVAILABLE` | `503` | Provider cannot be reached |
+| `PAYMENT_NOT_CONFIRMED` | `422` | Future online-payment operation attempted before provider confirmation; not an MVP checkout error |
+| `PAYMENT_FAILED` | `422` | Future online-payment provider failure; not an MVP checkout error |
+| `PAYMENT_PROVIDER_UNAVAILABLE` | `503` | Future online-payment provider cannot be reached |
 
 Additional provider failure codes may be added without exposing provider secrets or raw credentials.
 
@@ -305,14 +285,13 @@ Customer account creation and authentication endpoints are unresolved. The follo
   "data": {
     "id": "7f11c9a5-bf8e-4e09-9a5d-6b3a7d6df901",
     "displayName": "Sample Customer",
-    "email": "customer@example.com",
     "phone": "9876543210",
     "createdAt": "2026-12-28T10:30:00Z"
   }
 }
 ```
 
-Email, phone, uniqueness, verification, and account recovery behavior are unresolved.
+Customer identity uses canonical unique phone and OTP verification approved by DEC-026. Email is excluded from the P2-T01 migration. OTP provider and detailed verification/recovery implementation are unresolved.
 
 #### Update allowed profile fields
 
@@ -353,8 +332,7 @@ Which fields are editable is unresolved; the initial proposal should limit this 
   "city": "Faridabad",
   "state": "Haryana",
   "postalCode": "121001",
-  "deliveryInstructions": "Call before arrival",
-  "isDefault": true
+  "deliveryInstructions": "Call before arrival"
 }
 ```
 
@@ -539,7 +517,6 @@ Cart reuse or clearing after checkout is unresolved.
 - Authentication: customer
 - Idempotency: required with `Idempotency-Key`
 - `201`: COD order created
-- `202`: online order accepted with pending payment
 - `400` or `422`: invalid checkout
 - `409`: idempotency conflict or state conflict
 
@@ -553,11 +530,9 @@ Example request:
 }
 ```
 
-The order line, address, quantity, and totals come from the server-side cart. The client must not submit arbitrary product prices or wallet balances.
+The order line, address, quantity, and totals come from the server-side cart. The client must not submit arbitrary product prices, totals, or payment status. The only MVP payment method is COD; checkout has no online-payment or wallet fields.
 
-**Unresolved one-time wallet usage:** Wallet usage is confirmed as optional for one-time orders. The proposed checkout contract may later expose an approved server-validated wallet option, but the exact request field, wallet priority, and whether a wallet amount can be combined with online payment or COD remain unresolved. No split-payment or payment-combination behavior is assumed here. COD and online flows remain separate from wallet top-ups and subscription wallet debits.
-
-Online example:
+**Future-scope example only; not an MVP API contract:**
 
 ```json
 {
@@ -566,7 +541,7 @@ Online example:
 }
 ```
 
-Online checkout response:
+Future verified-online response example:
 
 ```json
 {
@@ -574,29 +549,20 @@ Online checkout response:
     "order": {
       "id": "d7058cc9-a123-4a33-9ff7-f7de06fe2001",
       "orderType": "ONE_TIME",
-      "status": "PENDING_PAYMENT",
+      "status": "PLACED",
       "paymentMethod": "ONLINE",
       "totalAmount": {
         "amount": "499.00",
         "currency": "INR"
-      }
-    },
-    "payment": {
-      "id": "d1a55bc5-1fd7-4ab1-b8db-123456789abc",
-      "status": "PENDING",
-      "providerInitiation": {
-        "required": true
       }
     }
   }
 }
 ```
 
-`providerInitiation` is a provider-neutral placeholder. Exact provider fields and checkout redirection are unresolved. The backend creates an order and pending attempt before provider initiation.
+Online provider initiation, pending state, callback/redirect details, retries, and expiry are deferred beyond MVP under DEC-017. This online-order contract is retained for future reference only.
 
-An order with `PENDING_PAYMENT` must not enter fulfilment. Fulfilment eligibility starts only after trusted server-side verification and an approved status transition.
-
-COD and online order creation are separate server flows. COD must not create or depend on an online payment success record.
+COD checkout creates an order without online payment verification or payment-attempt records.
 
 ### List orders
 
@@ -611,12 +577,14 @@ COD and online order creation are separate server flows. COD must not create or 
 `GET /api/v1/orders/{orderId}`
 
 - Authentication: customer owner
-- `200`: order details and immutable item/address snapshots
+- `200`: COD order details, payment method, status timeline, and immutable item/address snapshots
 - `404`: order not owned or not found
 
-One-time orders cannot be cancelled. This cancellation rule is confirmed by `00_PRODUCT_OVERVIEW.md` and `01_REQUIREMENTS.md`. Refund and failed-delivery behavior remains unresolved.
+Customer cancellation of a one-time order is not permitted. Admin cancellation is a separate capability and is allowed only before `DELIVERED`. Online-paid order refund handling is deferred beyond MVP; uncollected COD requires no refund. Wallet-funded and wallet-related refund APIs are also deferred and are not available in MVP.
 
-## 10. Subscription APIs
+## 10. Subscription APIs — Deferred beyond MVP
+
+The endpoints and examples in this section are future-scope reference only and are not part of the MVP API.
 
 ### Create subscription
 
@@ -689,7 +657,7 @@ Rescheduling is confirmed allowed until 12 AM before the scheduled order; the re
 - `422`: cutoff passed
 - `409`: already cancelled or stale state
 
-## 11. Subscription Occurrence APIs
+## 11. Subscription Occurrence APIs — Deferred beyond MVP
 
 ### List occurrences
 
@@ -746,7 +714,9 @@ The scheduled application process may use an internal service or a protected sys
 
 The exact internal scheduler endpoint, retry policy, and failure outcome are unresolved and should not be exposed as a customer API. Occurrence processing uses the deterministic `(subscriptionId, scheduledFor)` identity, PostgreSQL uniqueness, and row/concurrency controls rather than a customer-generated idempotency key.
 
-## 12. Wallet APIs
+## 12. Wallet APIs — Deferred beyond MVP
+
+No wallet balance, history, top-up, checkout, deduction, refund, or mutation endpoint is part of the MVP API.
 
 ### Get wallet
 
@@ -828,7 +798,7 @@ Example:
 }
 ```
 
-The top-up amount and amount limits are proposed. Approved limits and currency are unresolved.
+The top-up amount and amount limits are proposed. Currency is INR (DEC-014); approved top-up limits remain unresolved.
 
 The backend creates a local payment record for `WALLET_TOP_UP`, initiates the provider flow, and credits the ledger only after trusted provider confirmation.
 
@@ -842,7 +812,9 @@ The backend creates a local payment record for `WALLET_TOP_UP`, initiates the pr
 
 Customers must not expose a wallet-credit or ledger-mutation endpoint.
 
-## 13. Payment APIs
+## 13. Online Payment APIs — Deferred beyond MVP
+
+Every endpoint and behavior in this section is future-scope reference only. Do not implement online payment APIs, payment-attempt persistence, provider integrations, callbacks, reconciliation, or online refund workflows for the MVP.
 
 ### Initiate or replace a one-time online payment
 
@@ -895,7 +867,7 @@ Provider callback event persistence and exact signature mechanism are unresolved
 
 ### COD
 
-COD is represented only through the order's `paymentMethod: COD` and a COD collection payment record only if an approved operational process requires it. It must remain separate from online verification and subscription wallet debits.
+MVP COD is represented through the order's `paymentMethod: COD`. Full cash is collected on delivery. Do not create a COD payment-attempt or collection-payment record for MVP.
 
 ## 14. Admin APIs
 
@@ -933,15 +905,17 @@ No exact pricing or coupon implementation is confirmed.
 | `GET` | `/api/v1/admin/orders/{orderId}` | Full order detail |
 | `PATCH` | `/api/v1/admin/orders/{orderId}/status` | Approved manual status update |
 
-Status names and allowed transitions are unresolved.
+The approved one-time lifecycle is `PLACED → CONFIRMED → PREPARING → READY_FOR_DISPATCH → OUT_FOR_DELIVERY → DELIVERED`. `REJECTED` is allowed only before `CONFIRMED`; admin cancellation is allowed only before `DELIVERED`. Intermediate statuses may be skipped only through valid transition validation. `DELIVERED`, `REJECTED`, and `CANCELLED` are terminal. Each change is recorded privately as immutable admin status history with previous status, new status, timestamp, admin identity, and optional reason.
 
 An admin update must not:
 
 - Confirm an online payment from a client-supplied success flag
-- Change an order out of `PENDING_PAYMENT` without trusted payment verification
-- Cancel a one-time order
+- Create or modify an online-paid order without trusted server-side verification
+- Cancel a one-time order after `DELIVERED`
+- Reopen or modify a terminal order
+- Use admin order modification, which is excluded from the MVP
 
-### Subscriptions
+### Subscriptions — Deferred beyond MVP
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -951,15 +925,16 @@ An admin update must not:
 
 Administrative rescheduling/cancellation rules remain unresolved. Admin APIs must not expose a raw wallet-debit operation.
 
-### Payments
+### COD settings
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/admin/payments` | Payment reconciliation queue |
-| `GET` | `/api/v1/admin/payments/{paymentId}` | Payment detail |
-| `POST` | `/api/v1/admin/payments/{paymentId}/reconcile` | Server-side provider reconciliation |
+| `GET` | `/api/v1/admin/cod-settings` | View whether COD is enabled |
+| `PATCH` | `/api/v1/admin/cod-settings` | Enable or disable COD for new orders |
 
-Admin APIs must not accept a status such as `SUCCESS` as the source of truth. Only approved provider verification or callback reconciliation may change a payment's verified outcome.
+Changing the COD setting does not affect existing orders. Exact API shape remains proposed.
+
+Online payment administration and reconciliation APIs are deferred beyond MVP.
 
 ### Policy terms
 
@@ -978,15 +953,13 @@ Policy types and publication/versioning behavior are unresolved.
 Mutating financial or duplicate-sensitive requests must accept `Idempotency-Key`:
 
 - Checkout
-- Subscription creation
-- Wallet top-up
-- Online payment initiation
+- Future online payment operations are deferred and are not MVP endpoints.
 
 The following operations are excluded from customer-provided idempotency keys:
 
-- Subscription occurrence processing, which uses deterministic occurrence identity, PostgreSQL uniqueness, and row/concurrency controls
-- Payment reconciliation, which uses trusted provider callback/event identity or an approved internal reconciliation process
-- Internal wallet debits, which use occurrence and ledger uniqueness
+- Future online payment reconciliation, which uses trusted provider callback/event identity or an approved internal reconciliation process; not an MVP operation
+
+Subscription and wallet operations listed in the deferred sections remain future-scope references, not MVP idempotency requirements.
 
 The key should be a client-generated unique UUID or another approved opaque string. The server must:
 
@@ -999,33 +972,15 @@ Key retention and expiration are unresolved.
 
 ### Database idempotency
 
-Required database uniqueness includes:
+MVP database idempotency includes:
 
 - `orders.checkout_idempotency_key`
-- `subscription_occurrences(subscription_id, scheduled_for)`
-- `orders.subscription_occurrence_id`
-- `wallet_ledger_entries.reference`
-- `wallet_ledger_entries.idempotency_key`
-- A unique top-up payment-to-ledger link
-- A unique subscription-debit occurrence-to-ledger link
-- `payments.idempotency_key`
-- Provider references and optional provider event references
 
-These constraints must be implemented consistently with the current database schema.
+Payment-attempt and provider-reference uniqueness are future-scope only; no such tables or constraints are planned for MVP.
 
-### Wallet concurrency
+### Future online-payment concurrency
 
-Subscription debit and top-up credit must update the cached balance and append the ledger entry in one transaction. A subscription debit must lock the wallet and occurrence rows or use an equivalent conditional update. Balance cannot become negative.
-
-The wallet ledger is authoritative; cached balance reconciliation must use the ledger.
-
-### Payment concurrency
-
-A duplicate provider callback or confirmation retry must claim the payment/event once and reconcile it transactionally. The same payment, order, or top-up ledger credit must not be applied twice.
-
-### Subscription occurrence concurrency
-
-Competing scheduler executions must use PostgreSQL uniqueness and row locking. One execution may process an occurrence; another must observe the committed state or already-held lock and not create a second order or debit.
+Callback deduplication and payment reconciliation are deferred beyond MVP and are not implementation requirements for checkout or order concurrency.
 
 ## 16. API-to-Database Mapping
 
@@ -1036,46 +991,34 @@ Competing scheduler executions must use PostgreSQL uniqueness and row locking. O
 | Catalogue category/product/variant | `product_categories`, `products`, `product_variants` |
 | Cart | `carts`, `cart_items` |
 | Order and order items | `orders`, `order_items` |
-| Subscription | `subscriptions`, `subscription_items` |
-| Occurrence | `subscription_occurrences`, `subscription_occurrence_items`, `orders`, `order_items` |
-| Wallet read/history | `wallet_accounts`, `wallet_ledger_entries` |
-| Top-up and online/COD payment | `payments`, optional `payment_provider_events` |
 | Administrative actions | `admin_users`, `audit_events` if approved |
+
+Online-payment API/database mappings are deferred beyond MVP.
 
 ### Mapping rules
 
-- The API must not expose `wallet_accounts.balance` as an independent mutable field.
-- Wallet history comes from append-only `wallet_ledger_entries`; `wallet_accounts.balance` is only the cached read value.
-- Orders and subscriptions use snapshot fields; catalogue IDs are references, not the sole source of historical display data.
-- One shared order resource supports one-time and subscription-generated orders.
-- An occurrence maps to at most one order through `orders.subscription_occurrence_id`.
-- A subscription debit maps to exactly one occurrence through `wallet_ledger_entries.subscription_occurrence_id`.
-- A top-up credit maps to exactly one payment through `wallet_ledger_entries.payment_id`.
-- COD is a payment method and optional collection record, not an online payment verification.
-- Pending online payments must not create fulfilment eligibility.
+- One-time orders use snapshot fields; catalogue IDs are references, not the sole source of historical display data.
+- COD is the sole MVP payment method; full cash is collected on delivery without a separate payment record.
 - Status fields should use stable API codes but remain proposed until approved in the database and lifecycle decisions.
 
 ## 17. Unresolved API Decisions
 
 The following decisions must be approved before endpoint implementation. They are not confirmed by this contract.
 
-1. Authentication mechanism and account registration/recovery flow.
-2. Guest checkout and whether it is part of the MVP.
-3. Admin role names and authorization permissions.
-4. Final customer-visible order, subscription, occurrence, payment, and provider-event statuses.
-5. Exact subscription cadence, recurrence JSON, renewal, end-date behavior, and local-time/daylight-saving rules.
-6. Payment provider, redirect flow, callback/signature mechanism, retry/expiry behavior, and pending-payment expiry. Retry behavior is unresolved, including whether a retry creates a new attempt or reuses the existing attempt.
-7. Final failure, refund, reversal, failed-delivery, and COD collection policies. One-time order cancellation is explicitly confirmed as not allowed; refund and failed-delivery behavior remain unresolved.
-8. Tax, invoice, discount/coupon, delivery-fee, and currency rules.
-9. Whether an active subscription keeps the original price or uses a later catalogue price, and whether/which one-time wallet usage combinations are approved. Split-payment behavior and wallet priority for one-time orders are unresolved.
-10. Product-specific applicability of serving sizes and preparation options.
-11. Inventory source and unavailable/substitution behavior.
-12. Address validation, service-area/postal-code rules, delivery windows, and delivery fee behavior.
-13. Notification channel/provider and retry/deduplication behavior.
-14. Cart persistence, expiry, post-checkout clearing, and multiple-device behavior.
-15. Idempotency key retention and error replay duration.
-16. Pagination limits, sorting fields, and exact filtering fields.
-17. The exact meaning of `FULLY_PREPARED` where it must not be confused with cooked or ready-to-eat food.
-18. Policy types, versioning, retention, and publication behavior.
-19. Whether callback/event and audit tables are included in the MVP migration.
-20. ETag/version strategy and concurrency header format.
+1. OTP provider, throttling/expiry, and session/token implementation.
+2. Admin provisioning and MFA; DEC-026 establishes the one `ADMIN` role but not the provisioning mechanism.
+3. **Deferred beyond MVP:** online payment/provider statuses, redirect flow, callback/signature mechanism, retry/expiry behavior, pending-payment expiry, and online refund workflow. Retry behavior is unresolved, including whether a retry creates a new attempt or reuses the existing attempt.
+4. Failed-delivery, COD collection implementation, and any COD refund handling. Source-preserving online rejection/cancellation refund rules are future-scope only under DEC-037.
+6. Actual GST rates and treatment, invoice policy, and service-area/delivery-fee application. The payable formula and initial ₹0 delivery fee are approved; discounts and coupons are excluded.
+7. Subscription cadence/pricing and wallet payment behavior are deferred beyond MVP and are not blockers for the MVP API.
+8. Product-specific applicability of serving sizes and preparation options.
+9. Inventory source and unavailable/substitution behavior.
+10. Address validation, service-area/postal-code rules, delivery windows, and delivery fee behavior.
+11. Notification channel/provider and retry/deduplication behavior.
+12. Cart persistence, expiry, post-checkout clearing, and multiple-device behavior.
+13. Idempotency key retention and error replay duration.
+14. Pagination limits, sorting fields, and exact filtering fields.
+15. The exact meaning of `FULLY_PREPARED` where it must not be confused with cooked or ready-to-eat food.
+16. Policy types, versioning, retention, and publication behavior.
+17. Whether audit tables are included in an MVP migration. Provider callback/event tables are online-payment future scope and are not MVP migrations.
+18. ETag/version strategy and concurrency header format.

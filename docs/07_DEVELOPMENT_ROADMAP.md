@@ -27,6 +27,7 @@ Additional rules:
 - Update the root `CHANGELOG.md` for meaningful project changes.
 - Report modified files, tests, acceptance criteria, and unresolved issues.
 - Stop and wait for explicit approval after one task.
+- Label approved non-MVP work **Deferred beyond MVP**; do not mark deferred tasks completed.
 
 ## Phase dependency overview
 
@@ -39,17 +40,14 @@ P0 Decisions and readiness
   -> P5 Catalogue
   -> P6 Customer profile and addresses
   -> P7 Cart and checkout
-  -> P8 One-time orders and payments
-  -> P9 Wallet foundation
-  -> P10 Subscription management
-  -> P11 Subscription occurrence processing
+  -> P8 One-time COD orders
   -> P12 Customer frontend
   -> P13 Admin portal
   -> P14 Integration and end-to-end testing
   -> P15 Deployment and launch readiness
 ```
 
-Public P5 catalogue reads may proceed after P3 and P0-T04; P5 admin writes require P4-T04 and P0-T04. P6 depends on P4. COD P8-T01 proceeds after P7 and P0-T05; online P8 tasks require P0-T06/provider approval. P9 wallet foundation may proceed independently of provider integration; production top-ups remain gated. P10-P11 depend on P9 and approved schedule rules. P12 journeys depend on their corresponding APIs. P14 and P15 cover only P0-T07's selected launch journeys.
+P9 (wallet foundation), P10 (subscription management), and P11 (subscription occurrence processing) are deferred beyond MVP. Online payments and associated work in P2, P8, P12, P13, and P14 are also deferred beyond MVP and are not launch blockers. Subscription/wallet-specific work in P2, P12, P13, and P14 is likewise deferred. Public P5 catalogue reads may proceed after P3 and P0-T04; P5 admin writes require P4-T04 and P0-T04. P6 depends on P4. COD P8-T01 proceeds after P7 and P0-T05. P12 journeys depend on their corresponding one-time COD order APIs. P14 and P15 cover only P0-T07's selected launch journeys.
 
 ---
 
@@ -79,6 +77,7 @@ The documentation deliberately leaves product, provider, legal, schedule, and li
    - Read: `AGENTS.md`, `PROJECT.md`, `docs/02_ARCHITECTURE.md`, `docs/09_DECISIONS.md`.
    - Expected: `docs/09_DECISIONS.md`, `docs/08_TASK_LOG.md`.
    - Acceptance: toolchain baseline, repository setup, and any security/provider configuration that truly blocks local setup are identified separately; unrelated feature decisions remain deferred.
+   - **Status evidence:** DEC-030 records the approved local toolchain, and P1-T01-P1-T08 evidence local setup completion. P0-T02 itself has no completed task-log entry and must remain Pending; the available evidence does not substitute for the task's separate acceptance record.
 
 3. **P0-T03 - Confirm authentication and administration scope**
    - Dependency: P0-T01.
@@ -92,28 +91,29 @@ The documentation deliberately leaves product, provider, legal, schedule, and li
    - Approval: founder/operations required.
    - Read: `docs/00_PRODUCT_OVERVIEW.md`, `docs/01_REQUIREMENTS.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/09_DECISIONS.md`.
    - Expected: `docs/09_DECISIONS.md`, `docs/08_TASK_LOG.md`.
-   - Acceptance: initial catalogue and variant applicability are documented or blocked; approved product currency and base product-price fields are separated from delivery fees, taxes, discounts, coupons, COD policy, complete payable calculation, and optional one-time wallet combinations that remain deferred.
+   - Acceptance: initial catalogue and variant applicability are documented or blocked; approved product currency and base product-price fields are separated from delivery fees, taxes, discounts, coupons, COD policy, and complete payable calculation.
 
 5. **P0-T05 - Confirm COD and lifecycle scope**
    - Dependency: P0-T01.
    - Approval: founder/operations required.
    - Read: `docs/00_PRODUCT_OVERVIEW.md`, `docs/01_REQUIREMENTS.md`, `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/09_DECISIONS.md`.
    - Expected: `docs/09_DECISIONS.md`, `docs/08_TASK_LOG.md`.
-   - Acceptance: COD policy, complete payable calculation, order lifecycle, and fulfilment prerequisites are documented or explicitly blocking P8-T01/P12-T05/P14-T01; subscription and occurrence lifecycle decisions are linked only to P10/P11 when needed.
+   - Acceptance: COD policy, complete payable calculation, order lifecycle, and fulfilment prerequisites are documented or explicitly blocking P8-T01/P12-T05/P14-T01. Subscription and occurrence decisions are deferred beyond MVP.
 
-6. **P0-T06 - Confirm online payment, wallet, notification, and production decisions**
+6. **[Online payment decisions deferred beyond MVP] P0-T06 - Confirm online payment, notification, and production decisions**
    - Dependency: P0-T01.
    - Approval: founder/provider/legal/operations required.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/09_DECISIONS.md`.
    - Expected: `docs/09_DECISIONS.md`, `docs/08_TASK_LOG.md`.
-   - Acceptance: provider, verification, wallet, notification, refund, and retention decisions are approved or linked to the exact later phase blocked by each decision.
+   - Acceptance: online provider, verification, callback, payment lifecycle, retry/expiry, reconciliation, and online refund decisions remain future work under DEC-017 and do not block MVP. Notification, retention, and production decisions are linked only to the later tasks they actually affect. Wallet scope is deferred beyond MVP.
 
 7. **P0-T07 - Select the initial approved MVP launch journeys**
-   - Dependency: P0-T04/P0-T05/P0-T06; conditionally P0-T03 if selected launch journeys include customer-account functionality or admin functionality requiring authentication/authorization. P0-T03 is not a blanket prerequisite for scopes that can operate without those journeys, such as a guest/COD-focused initial scope.
+   - Dependency: P0-T04/P0-T05; conditionally P0-T03 if selected launch journeys include customer-account functionality or admin functionality requiring authentication/authorization. P0-T03 is not a blanket prerequisite for scopes that can operate without those journeys.
    - Approval: founder/operations required.
    - Read: `docs/00_PRODUCT_OVERVIEW.md`, `docs/01_REQUIREMENTS.md`, `docs/06_BUSINESS_RULES.md`, `docs/09_DECISIONS.md`.
    - Expected: `docs/09_DECISIONS.md`, `docs/08_TASK_LOG.md`.
-   - Acceptance: the founder approves a specific launch journey list, with COD, online payment, wallet top-up, and subscription journeys included only when their decisions, policy, legal, provider, and test prerequisites are resolved.
+   - Acceptance: the founder approves a specific launch journey list limited to one-time COD orders. Online-payment, subscription, and wallet journeys are excluded from MVP.
+   - **Status evidence:** No completed P0-T07 task-log entry or approved launch-journey list is present. It remains Pending.
 
 ### Acceptance criteria
 - Basic scaffolding may proceed after setup-blocking decisions are approved or explicitly isolated.
@@ -133,7 +133,7 @@ The documentation deliberately leaves product, provider, legal, schedule, and li
 - `docs/08_TASK_LOG.md` records all activity.
 
 ### Potential risks/blockers
-- Payment provider, wallet classification, authentication, and subscription cadence block implementation.
+- Authentication and operational decisions block only the affected MVP implementation. Online payment decisions do not block the COD-only MVP.
 - Proposed design values must not be mistaken for approval.
 
 ---
@@ -235,7 +235,7 @@ Backend modules require explicit tables, foreign keys, constraints, and indexes.
 ### Prerequisites/dependencies
 - P1 complete.
 - Database decisions from P0 and `docs/03_DATABASE_SCHEMA.md`.
-- P2-T04 and P2-T05 are independent once P2-T01/P2-T02 exist; P2-T06 is independent of P2-T04 beyond both requiring P2-T01.
+- P2-T04 is the MVP order migration after P2-T01/P2-T02. P2-T05, P2-T06, P2-T07, and P2-T09 are deferred beyond MVP.
 
 ### Implementation tasks
 1. **P2-T01 - Add customer and address migration**
@@ -250,7 +250,7 @@ Backend modules require explicit tables, foreign keys, constraints, and indexes.
    - Approval: P0-T04 for exact applicability.
    - Read: `docs/01_REQUIREMENTS.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: catalogue migration.
-   - Acceptance: recipe and fresh-cut categories can be represented; variant serving/preparation columns follow nullable approved behavior.
+   - Acceptance: the `RECIPE_KIT` and `FRESH_CUT_KIT` categories can be represented; variant serving, `weight_grams`, and preparation columns follow approved nullability and allowed-value rules. No catalogue products or actual prices are seeded.
 
 3. **P2-T03 - Add cart migration**
    - Dependency: P2-T02.
@@ -263,52 +263,52 @@ Backend modules require explicit tables, foreign keys, constraints, and indexes.
    - Approval: P0-T05 for COD/order lifecycle and P0-T04 for complete approved payable fields.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: order migration.
-   - Acceptance: one-time/subscription orders and immutable item/delivery snapshots, order type, payment method, idempotency key, and checks exist; the `subscription_occurrence_id` foreign key is declared deferred and added only by P2-T08 after P2-T05 creates occurrences; no misleading total or status value is assumed.
+   - Acceptance: one-time COD orders and immutable item/delivery snapshots, COD payment method, idempotency key, and checks exist; preserve existing subscription, wallet, and online-payment snapshot fields in V4 without implementing deferred behavior or changing the migration.
 
-5. **P2-T05 - Add subscription and occurrence migration**
+5. **[Deferred beyond MVP] P2-T05 - Add subscription and occurrence migration**
    - Dependency: P2-T01/P2-T02.
    - Approval: P0-T06 for schedule and occurrence lifecycle.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: subscription migration.
    - Acceptance: subscriptions, items, occurrences, occurrence items, and `(subscription_id, scheduled_for)` uniqueness exist; no cadence values are invented. The occurrence table is created before the ledger or order constraints that reference it.
 
-6. **P2-T06 - Add wallet and ledger migration**
+6. **[Deferred beyond MVP] P2-T06 - Add wallet and ledger migration**
    - Dependency: P2-T01.
    - Approval: core wallet/ledger structure follows the approved base schema; production top-up policy remains P0-T06.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: wallet/ledger migration.
    - Acceptance: wallet accounts and append-only ledger columns exist with balance/amount checks and ledger uniqueness; `subscription_occurrence_id` and `payment_id` foreign keys are omitted in this task and added only after their target tables exist, preventing an orphaned migration. Optional refund, callback, and audit tables remain excluded until approved.
 
-7. **P2-T07 - Add payment migration foundations**
-   - Dependency: P2-T04/P2-T06.
-   - Approval: P0-T06 for the provider-neutral payment/base fields; provider selection is not required to create this foundation.
+7. **[Deferred beyond MVP] P2-T07 - Add payment migration foundations**
+   - Dependency: P2-T04.
+   - Approval: P0-T06 for provider-neutral one-time payment/base fields; provider selection is not required to create this foundation.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: payment attempt migration and optional provider-event migration only if approved.
-   - Acceptance: provider-neutral COD/payment/top-up attempt fields and local idempotency/provider-reference columns required by the approved base schema are migrated; provider-specific callback columns or tables are omitted until provider-specific integration is approved.
+   - Acceptance (future phase only): online payment-attempt and provider-event schema may be designed after a later approved scope change. No payment-attempt table, provider reference, callback table, or online-payment migration is part of MVP.
 
-8. **P2-T08 - Add core deferred foreign keys, indexes, and verify core migrations**
-   - Dependency: P2-T01, P2-T02, P2-T03, P2-T04, P2-T05, P2-T06.
+8. **[Completed] P2-T08 - Add core one-time-order foreign keys, indexes, and verify core migrations**
+   - Dependency: P2-T01, P2-T02, P2-T03, P2-T04.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: migrations for core deferred foreign keys, indexes, and migration verification documentation.
-   - Acceptance: `orders.subscription_occurrence_id` references one unique occurrence and `wallet_ledger_entries.subscription_occurrence_id` references one unique occurrence; core foreign keys, uniqueness constraints, and base indexes are present; clean migrate-from-empty and repeat migration status pass. Payment foreign keys remain separate.
+   - Acceptance: core one-time catalogue, cart, order, and customer foreign keys, uniqueness constraints, and base indexes are present; no subscription occurrence, wallet-ledger, online-payment, or provider-event foreign key is added; clean migrate-from-empty and repeat migration status pass. This task does not add `payments`, `payment_provider_events`, or `order_status_history`; payment schema is deferred, and order history remains proposed P8-T09 scope.
 
-9. **P2-T09 - Add approved payment foreign keys and verify payment foundations**
+9. **[Deferred beyond MVP] P2-T09 - Add approved payment foreign keys and verify payment foundations**
    - Dependency: P2-T07/P2-T08.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: payment-reference migration verification and an optional provider-event migration only if approved.
-   - Acceptance: `wallet_ledger_entries.payment_id` is added only after `payments.id` and `wallet_accounts.id` exist; P2-T07's payment order/wallet references are verified; provider-neutral schema is verified; provider-specific callback details do not block the core database milestone.
+   - Acceptance (future phase only): verify payment-to-order references and provider-neutral schema only after online payments are approved for a later phase. This task is not a dependency or acceptance criterion for the MVP database milestone.
 
 ### Acceptance criteria
 - Schema matches approved parts of `docs/03_DATABASE_SCHEMA.md`.
 - Primary, foreign, unique, and non-negative constraints are present.
-- Provider-neutral payment foundations and core wallet/ledger tables do not wait for a provider choice.
-- Optional provider-specific callback/event fields, provider-event, refund, and audit tables remain absent until approved.
+- COD-only order schema does not depend on payment-attempt foundations or provider choices.
+- Subscription and wallet tables remain deferred. Optional provider-specific callback/event fields, refund, and audit tables remain absent until approved.
 
 ### Testing and verification
 - Create a disposable PostgreSQL database.
 - Run every migration from empty.
 - Verify foreign keys, checks, unique constraints, and repeat migration status.
-- Test duplicate occurrence and duplicate ledger reference rejection.
+- Test COD checkout idempotency constraints only; online-payment constraints are deferred beyond MVP.
 
 ### Definition of Done
 - Migrations are incremental and reviewable.
@@ -331,26 +331,28 @@ Feature modules must share validation, errors, logging, configuration, and bound
 
 ### Prerequisites/dependencies
 - P1 complete.
-- P2-T01 through P2-T08 complete; P2-T09's payment foreign keys/provider-event options are not required for core backend package/module setup.
+- P2-T01 through P2-T04 and P2-T08 are complete. P2-T07 and P2-T09 are deferred beyond MVP and are not prerequisites for backend package/module setup.
 
 ### Implementation tasks
 1. **P3-T01 - Create modular package boundaries**
-   - Dependency: P2-T08.
+   - Dependency: P2-T08 (Completed).
    - Read: `docs/02_ARCHITECTURE.md`, `docs/04_API_CONTRACT.md`.
-   - Expected: catalogue, customers, cart, orders, subscriptions, wallet, payments, and administration packages.
+   - Expected: catalogue, customers, cart, orders, and administration packages. The online-payments module is deferred beyond MVP.
    - Acceptance: modules use public application services/interfaces and do not access other modules' tables directly.
+   - Status: Completed.
 
 2. **P3-T02 - Add configuration properties and environment validation**
    - Dependency: P3-T01.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: configuration classes.
-   - Acceptance: required settings fail clearly; provider secrets remain outside source control.
+   - Acceptance: required MVP settings fail clearly; any future online-provider secrets remain outside source control.
 
 3. **P3-T03 - Add common validation and error responses**
    - Dependency: P3-T01.
    - Read: `docs/04_API_CONTRACT.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: exception advice and error DTOs.
    - Acceptance: stable JSON errors cover validation, auth, conflict, not-found, provider, and unavailable cases.
+   - Status: Completed.
 
 4. **P3-T04 - Add structured logging and correlation IDs**
    - Dependency: P3-T01.
@@ -392,7 +394,7 @@ Feature modules must share validation, errors, logging, configuration, and bound
 Add approved customer and administrator authentication plus ownership checks.
 
 ### Why this phase is needed
-Protected profile, cart, order, subscription, wallet, and admin APIs need verified identities.
+Protected profile, cart, one-time order, and admin APIs need verified identities.
 
 ### Prerequisites/dependencies
 - P3 complete.
@@ -404,7 +406,7 @@ Protected profile, cart, order, subscription, wallet, and admin APIs need verifi
    - Approval: P0-T03.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: customer authentication integration and security configuration.
-   - Acceptance: approved account creation/login/recovery works; guest checkout remains excluded unless approved.
+   - Acceptance: approved phone/OTP account creation/login/recovery works; guest checkout remains excluded under DEC-026.
 
 2. **P4-T02 - Implement credential/provider safeguards**
    - Dependency: P4-T01.
@@ -450,7 +452,7 @@ Protected profile, cart, order, subscription, wallet, and admin APIs need verifi
 
 ### Potential risks/blockers
 - Session/JWT provider choice is unresolved.
-- Guest checkout/account recovery decisions block P4-T01.
+- OTP provider, session strategy, and account-recovery implementation details block P4-T01 mechanics; guest checkout itself is already excluded.
 
 ---
 
@@ -460,7 +462,7 @@ Protected profile, cart, order, subscription, wallet, and admin APIs need verifi
 Implement approved category, product, variant, pricing, and availability management.
 
 ### Why this phase is needed
-Cart, checkout, subscriptions, and admin workflows depend on catalogue data.
+Cart, one-time checkout, and admin workflows depend on catalogue data.
 
 ### Prerequisites/dependencies
 - P3 complete.
@@ -520,7 +522,7 @@ Cart, checkout, subscriptions, and admin workflows depend on catalogue data.
 Implement authenticated customer profile and reusable delivery address management.
 
 ### Why this phase is needed
-Checkout and subscriptions require approved customer identity and address data.
+One-time checkout requires approved customer identity and address data.
 
 ### Prerequisites/dependencies
 - P4 complete.
@@ -537,13 +539,13 @@ Checkout and subscriptions require approved customer identity and address data.
    - Dependency: P6-T01.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: address repository/services/endpoints.
-   - Acceptance: customer can create and read only owned addresses; existing order/subscription snapshots remain unchanged.
+   - Acceptance: customer can create and read only owned addresses; existing order snapshots remain unchanged.
 
 3. **P6-T03 - Implement address update/delete**
    - Dependency: P6-T02.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: address update/delete service endpoints.
-   - Acceptance: only the owning customer can update or delete an address; historical order/subscription snapshots remain unchanged.
+   - Acceptance: only the owning customer can update or delete an address; historical order snapshots remain unchanged.
 
 4. **P6-T04 - Implement approved address validation/default behavior**
    - Dependency: P6-T03.
@@ -578,7 +580,7 @@ Checkout and subscriptions require approved customer identity and address data.
 Implement persistent cart operations and server-authoritative checkout validation.
 
 ### Why this phase is needed
-One-time and subscription flows require consistent configuration snapshots and idempotency.
+One-time checkout requires consistent configuration snapshots and idempotency.
 
 ### Prerequisites/dependencies
 - P5/P6 complete.
@@ -614,7 +616,6 @@ One-time and subscription flows require consistent configuration snapshots and i
 - Cart/checkout preserve product configuration.
 - Approved product prices and basic line/subtotal calculations may proceed; delivery fees, taxes, discounts, coupons, and split pricing remain blocked.
 - An incomplete or unresolved pricing configuration must not display or persist a misleading final payable total.
-- Optional one-time wallet usage remains blocked until its payment-combination rules are approved.
 - Idempotency is tested.
 
 ### Testing and verification
@@ -625,28 +626,28 @@ One-time and subscription flows require consistent configuration snapshots and i
 - Test that unresolved delivery fees/taxes/discounts prevent a misleading final payable total rather than silently defaulting.
 
 ### Definition of Done
-- Cart and checkout foundation is reusable by P8/P10.
-- No order, payment, or wallet outcome is fabricated.
+- Cart and checkout foundation is reusable by P8.
+- No order or payment outcome is fabricated.
 
 ### Potential risks/blockers
-- Cart expiry, post-checkout clearing, and guest checkout remain unresolved.
+- Cart expiry and post-checkout clearing remain unresolved. Guest checkout is excluded.
 - Delivery fees, discounts, taxes, COD policy, and complete payable calculation block COD order creation and final checkout totals.
-- One-time wallet/online split-payment behavior remains blocked until explicitly approved.
+- Wallet and split-payment behavior are deferred beyond MVP.
 
 ---
 
 ## Phase 8: One-Time Orders and Payments
 
 ### Objective
-Implement COD and trusted one-time online-payment flows.
+Implement COD one-time orders and their approved lifecycle.
 
 ### Why this phase is needed
-The MVP requires confirmed one-time ordering and protected payment verification.
+The MVP requires confirmed one-time COD ordering. Online payment verification is deferred beyond MVP.
 
 ### Prerequisites/dependencies
 - P7 complete.
 - P0-T05 COD policy, complete payable calculation, and order lifecycle decisions.
-- P0-T06 payment/provider decisions are required only for P8-T02 through P8-T06; they do not gate COD P8-T01.
+- P0-T06 online payment/provider decisions are deferred beyond MVP and do not gate COD order implementation.
 
 ### Implementation tasks
 1. **P8-T01 - Implement COD checkout and order creation**
@@ -655,28 +656,28 @@ The MVP requires confirmed one-time ordering and protected payment verification.
    - Expected: COD order service/controller.
    - Acceptance: approved COD policy, lifecycle, address, delivery, tax/fee/discount rules that affect the payable amount, and server-calculated final payable total are complete; the COD order and snapshots are created atomically once; no online verification record is created; an incomplete payable configuration blocks checkout rather than creating or persisting a misleading amount.
 
-2. **P8-T02 - Implement pending online order and payment attempt**
+2. **[Deferred beyond MVP] P8-T02 - Implement pending online order and payment attempt**
    - Dependency: P7-T04.
    - Approval: provider decision.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: payments module and order payment-state integration.
    - Acceptance: pending order/payment attempt are created atomically; pending order is not fulfilment-eligible.
 
-3. **P8-T03 - Implement provider integration abstraction**
+3. **[Deferred beyond MVP] P8-T03 - Implement provider integration abstraction**
    - Dependency: P8-T02.
    - Approval: provider decision.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: provider-neutral interface and approved adapter.
    - Acceptance: credentials stay outside source and browser success is never trusted.
 
-4. **P8-T04 - Implement trusted server-side reconciliation**
+4. **[Deferred beyond MVP] P8-T04 - Implement trusted server-side reconciliation**
    - Dependency: P8-T03.
    - Approval: provider decision.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: reconciliation service/controller.
    - Acceptance: only trusted confirmation changes payment/order state; duplicate reconciliation has no duplicate effect.
 
-5. **P8-T05 - Implement optional provider callback event handling**
+5. **[Deferred beyond MVP] P8-T05 - Implement optional provider callback event handling**
    - Dependency: P8-T04.
    - Approval: conditional on provider.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
@@ -684,7 +685,7 @@ The MVP requires confirmed one-time ordering and protected payment verification.
    - Acceptance: signatures are verified and events are deduplicated.
 
 6. **P8-T06 - Implement customer and admin order read APIs**
-   - Dependency: P8-T01 for COD reads; P8-T02/P8-T04 for online reads.
+   - Dependency: P8-T01 for COD reads.
    - Read: `docs/01_REQUIREMENTS.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: customer/admin order endpoints/status service.
    - Acceptance: owner-only customer reads and authorized admin detail/list reads work; one-time cancellation remains absent.
@@ -695,39 +696,44 @@ The MVP requires confirmed one-time ordering and protected payment verification.
    - Expected: COD order status application service and authorized admin status endpoint.
    - Acceptance: only approved COD lifecycle transitions are enforced; one-time cancellation is unavailable; no online verification state is required.
 
-8. **P8-T08 - Implement approved online-payment-dependent status transitions**
+8. **[Deferred beyond MVP] P8-T08 - Implement approved online-payment-dependent status transitions**
    - Dependency: P8-T04/P8-T06/P0-T06.
    - Read: `docs/01_REQUIREMENTS.md`, `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: online-order fulfilment eligibility and reconciled status transition service.
    - Acceptance: pending online orders remain fulfilment-ineligible until trusted server-side verification succeeds; duplicate reconciliation cannot repeat a transition; one-time cancellation remains unavailable.
 
+9. **[Proposed] P8-T09 - Migrate and enforce immutable order status history**
+   - Dependency: P4-T04/P8-T06/P8-T07 for the COD lifecycle.
+   - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/06_BUSINESS_RULES.md`, `docs/09_DECISIONS.md`, `docs/10_TESTING_STRATEGY.md`.
+   - Expected: `order_status_history` migration, append-only repository/service behavior, and authorized status-transition integration.
+   - Acceptance: every approved admin status change records previous status, new status, timestamp, admin identity, and optional reason; initial `PLACED` history is captured when the order is created; terminal states cannot be reopened or modified; direct application/API paths cannot rewrite history.
+
+**New-task proposal:** P8-T09 is proposed for roadmap reconciliation. It is implementation work, not a founder decision. DEC-016 already approves the lifecycle and immutable history requirement. P8-T09 should not be folded automatically into P2-T08 because P2-T08 is database verification/core one-time foreign-key scope and status history depends on the admin identity established in P4.
+
 ### Acceptance criteria
-- Exactly one COD or online order is created per accepted checkout.
-- Pending online payment never enters fulfilment.
-- Trusted verification is the only payment-success source.
-- COD transitions can proceed under approved COD lifecycle rules without an online payment provider.
-- Online transitions require trusted payment verification and provider/provider-verification decisions.
-- No refund, cancellation, or split-payment behavior is invented.
+- Exactly one COD order is created per accepted checkout.
+- COD order transitions follow the approved lifecycle and do not depend on online payment.
+- Online order/payment state transitions, provider verification, callbacks, and online refund workflows are deferred beyond MVP.
+- No refund or cancellation behavior is invented; wallet-funded and split-payment flows are deferred.
 
 ### Testing and verification
 - COD success/replay tests.
-- Pending payment tests.
-- Mock provider success/failure tests.
-- Callback signature/deduplication tests if adopted.
+- Online pending-payment, provider, and callback tests are deferred beyond MVP.
 - One-time cancellation rejection test.
 
 ### Definition of Done
-- COD and online flows pass focused integration tests.
-- Provider integration decisions are recorded.
-- Order/payment states are approved, not proposed.
+- COD order flows pass focused integration tests.
+- Online payment flows are explicitly excluded from MVP acceptance.
 
 ### Potential risks/blockers
-- Provider, refund, retry, expiry, and status decisions are unresolved.
-- Wallet/online split payments must not be implemented until approved.
+- Online provider, refund, retry, expiry, and payment-status decisions are deferred under DEC-017 and do not block MVP.
+- Wallet and split-payment behavior are deferred beyond MVP.
 
 ---
 
-## Phase 9: Wallet Foundation
+## Phase 9: Wallet Foundation — Deferred beyond MVP
+
+This entire phase is outside MVP scope under DEC-035. Do not start or mark these tasks completed without a later approved scope change.
 
 ### Objective
 Implement the wallet account and append-only ledger with balance consistency, concurrency, and idempotency safeguards using controlled test data. Production customer top-ups remain separate and gated.
@@ -741,38 +747,38 @@ Subscriptions require a mandatory wallet, and wallet operations require a reliab
 - P0-T06 is required only for production top-up policy; it is not required for internal ledger foundation or controlled test credits/debits.
 
 ### Implementation tasks
-1. **P9-T01 - Implement wallet account creation/read**
+1. **[Deferred beyond MVP] P9-T01 - Implement wallet account creation/read**
    - Dependency: P2-T06/P4-T03.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: wallet account entity/service/controller.
    - Acceptance: one wallet per customer, non-negative balance, and stable owner-only `GET /api/v1/wallet` read API are available.
 
-2. **P9-T02 - Implement append-only ledger operations**
+2. **[Deferred beyond MVP] P9-T02 - Implement append-only ledger operations**
    - Dependency: P9-T01.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: wallet ledger repository/service and database safeguards.
    - Acceptance: controlled test credits/debits use unique references and idempotency; application paths cannot rewrite history; a stable owner-only `GET /api/v1/wallet/transactions` ledger-history API is available and no customer mutation endpoint is exposed.
 
-3. **P9-T03 - Implement wallet concurrency and insufficient-balance safeguards**
+3. **[Deferred beyond MVP] P9-T03 - Implement wallet concurrency and insufficient-balance safeguards**
    - Dependency: P9-T02.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: wallet locking/conditional update logic.
    - Acceptance: concurrent debits cannot overspend; insufficient balance leaves no partial state; duplicate operations are replayed safely or rejected.
 
-4. **P9-T04 - Add controlled test-data credit/debit verification**
+4. **[Deferred beyond MVP] P9-T04 - Add controlled test-data credit/debit verification**
    - Dependency: P9-T03.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/06_BUSINESS_RULES.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: non-production wallet test fixtures/services and focused tests.
    - Acceptance: ledger entries, cached balance, and reconciliation are verified without a payment provider or production customer-credit endpoint.
 
-5. **P9-T05 - Implement manual top-up initiation**
+5. **[Deferred beyond MVP] P9-T05 - Implement manual top-up initiation**
    - Dependency: P9-T04/P8-T03.
    - Approval: P0-T06 plus payment-provider and regulatory approval.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: top-up payment service/controller.
    - Acceptance: local payment attempt is created once and no credit occurs before trusted verification.
 
-6. **P9-T06 - Implement verified production top-up credit transaction**
+6. **[Deferred beyond MVP] P9-T06 - Implement verified production top-up credit transaction**
    - Dependency: P9-T05/P8-T04.
    - Approval: P0-T06 plus payment-provider and regulatory approval.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
@@ -801,11 +807,13 @@ Subscriptions require a mandatory wallet, and wallet operations require a reliab
 
 ### Potential risks/blockers
 - Wallet regulatory and provider classification requires approval.
-- Limits, currency, refunds, reversals, and expiry are unresolved.
+- Limits, refunds, reversals, and expiry are unresolved.
 
 ---
 
-## Phase 10: Subscription Management
+## Phase 10: Subscription Management — Deferred beyond MVP
+
+This entire phase is outside MVP scope under DEC-034. Do not start or mark these tasks completed without a later approved scope change.
 
 ### Objective
 Implement approved subscription creation, configuration, rescheduling, cancellation, and status visibility.
@@ -819,28 +827,28 @@ Recurring orders require durable subscriptions and approved schedule semantics.
 - P0-T06 cadence, recurrence format, timezone, cutoff, and subscription status decisions are prerequisites for P10-T01, P10-T02, and P10-T03. P10-T01 must not be started as unscheduled or draft subscription behavior.
 
 ### Implementation tasks
-1. **P10-T01 - Implement subscription creation/item snapshots**
+1. **[Deferred beyond MVP] P10-T01 - Implement subscription creation/item snapshots**
    - Dependency: P7-T03/P9-T01/P0-T06 approved cadence and recurrence decisions.
    - Approval: founder approval for supported cadence and recurrence configuration.
    - Read: `docs/01_REQUIREMENTS.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: subscription module create/list/detail.
    - Acceptance: subscription creation requires a wallet, snapshot address/items/configuration, and an approved supported recurrence/schedule configuration; it validates availability and does not create draft or unscheduled subscriptions.
 
-2. **P10-T02 - Implement approved schedule representation**
+2. **[Deferred beyond MVP] P10-T02 - Implement approved schedule representation**
    - Dependency: P10-T01.
    - Approval: founder.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/09_DECISIONS.md`.
    - Expected: schedule value objects/validation.
    - Acceptance: only approved recurrence fields are accepted; timezone/cutoff semantics match approved decisions.
 
-3. **P10-T03 - Implement reschedule/cancellation cutoff**
+3. **[Deferred beyond MVP] P10-T03 - Implement reschedule/cancellation cutoff**
    - Dependency: P10-T02.
    - Approval: exact cutoff interpretation.
    - Read: `docs/00_PRODUCT_OVERVIEW.md`, `docs/01_REQUIREMENTS.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: reschedule/cancel services.
    - Acceptance: no change/cancel after confirmed cutoff; duplicate actions are safe.
 
-4. **P10-T04 - Implement subscription detail/list read APIs**
+4. **[Deferred beyond MVP] P10-T04 - Implement subscription detail/list read APIs**
    - Dependency: P10-T01.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: customer subscription detail/list endpoints.
@@ -866,7 +874,9 @@ Recurring orders require durable subscriptions and approved schedule semantics.
 
 ---
 
-## Phase 11: Subscription Occurrence Processing
+## Phase 11: Subscription Occurrence Processing — Deferred beyond MVP
+
+This entire phase is outside MVP scope under DEC-034 and DEC-035. Do not start or mark these tasks completed without a later approved scope change.
 
 ### Objective
 Generate and process occurrences deterministically and atomically.
@@ -879,45 +889,45 @@ Recurring orders must not duplicate, overspend, or leave partial transactions.
 - P0-T06 schedule, occurrence status, retry, and notification decisions.
 
 ### Implementation tasks
-1. **P11-T01 - Implement deterministic occurrence generation**
+1. **[Deferred beyond MVP] P11-T01 - Implement deterministic occurrence generation**
    - Dependency: P10-T02.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: scheduler/occurrence service.
    - Acceptance: `(subscription_id, scheduled_for)` uniqueness prevents duplicate generation and snapshots are consistent.
 
-2. **P11-T02 - Implement occurrence claim and row locking**
+2. **[Deferred beyond MVP] P11-T02 - Implement occurrence claim and row locking**
    - Dependency: P11-T01.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: occurrence processor repository/service.
    - Acceptance: competing executions observe one committed state and never create duplicate records.
 
-3. **P11-T03 - Implement sufficient-balance debit and order transaction**
+3. **[Deferred beyond MVP] P11-T03 - Implement sufficient-balance debit and order transaction**
    - Dependency: P11-T02/P9-T03.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: occurrence processor, order creation, wallet ledger.
    - Acceptance: order/items/debit/balance/outcome commit atomically.
 
-4. **P11-T04 - Implement insufficient-balance skip**
+4. **[Deferred beyond MVP] P11-T04 - Implement insufficient-balance skip**
    - Dependency: P11-T02.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: occurrence outcome handling.
    - Acceptance: skip creates no order/debit and is durably recorded.
 
-5. **P11-T05 - Implement scheduler recovery and failed-outcome handling**
+5. **[Deferred beyond MVP] P11-T05 - Implement scheduler recovery and failed-outcome handling**
    - Dependency: P11-T03/P11-T04.
    - Approval: retry semantics.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: scheduler recovery configuration/tests.
    - Acceptance: restart/retry re-reads state and repeats only genuinely uncommitted work.
 
-6. **P11-T06 - Add approved skip notification hook**
+6. **[Deferred beyond MVP] P11-T06 - Add approved skip notification hook**
    - Dependency: P11-T04.
    - Approval: conditional notification.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: notification interface/after-commit event.
    - Acceptance: notification occurs after committed skip and no duplicated delivery unless approved deduplication exists.
 
-7. **P11-T07 - Implement occurrence-history read APIs**
+7. **[Deferred beyond MVP] P11-T07 - Implement occurrence-history read APIs**
    - Dependency: P11-T01/P11-T03/P11-T04.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: customer occurrence list/detail endpoints and read models.
@@ -955,11 +965,11 @@ Recurring orders must not duplicate, overspend, or leave partial transactions.
 Implement responsive customer-facing web journeys.
 
 ### Why this phase is needed
-Customers need approved web experiences for catalogue, checkout, orders, wallet, and subscriptions.
+Customers need approved web experiences for catalogue, one-time checkout, and orders.
 
 ### Prerequisites/dependencies
 - Each customer journey starts only when its corresponding API is stable.
-- P0-T04 catalogue/base-pricing scope, P0-T05 COD/lifecycle scope, and P0-T06 UI-affecting online-payment/wallet decisions remain feature gates.
+- P0-T04 catalogue/base-pricing scope and P0-T05 COD/lifecycle scope are feature gates. Online-payment decisions are deferred beyond MVP and are not customer-frontend gates.
 
 ### Implementation tasks
 1. **P12-T01 - Establish customer route shell and shared API/error components**
@@ -992,7 +1002,7 @@ Customers need approved web experiences for catalogue, checkout, orders, wallet,
    - Expected: COD checkout/order confirmation UI.
    - Acceptance: COD is a separate method and submission is idempotent; no online success is implied.
 
-6. **P12-T06 - Implement online pending-payment experience**
+6. **[Deferred beyond MVP] P12-T06 - Implement online pending-payment experience**
    - Dependency: P12-T03/P12-T04/P8-T02/P8-T04.
    - Approval: provider decisions.
    - Read: `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
@@ -1000,24 +1010,24 @@ Customers need approved web experiences for catalogue, checkout, orders, wallet,
    - Acceptance: pending payment is explicit and browser-only success is never shown.
 
 7. **P12-T07 - Implement order history/detail**
-   - Dependency: P8-T06 and the corresponding P12-T05 COD journey or P12-T06 online journey.
+   - Dependency: P8-T06/P12-T05 for the COD MVP order history journey.
    - Read: `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: customer order pages.
-   - Acceptance: no one-time cancellation control and approved COD/online statuses are displayed only for journeys that have been approved.
+   - Acceptance: no one-time cancellation control; MVP order history displays the approved COD order status only.
 
-8. **P12-T08 - Implement wallet balance/history pages**
+8. **[Deferred beyond MVP] P12-T08 - Implement wallet balance/history pages**
    - Dependency: P9-T01/P9-T02/P9-T03.
    - Read: `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: wallet UI.
    - Acceptance: stable balance and append-only history APIs are available, wallet consistency safeguards are enforced, and browser state never changes or credits wallet; controlled test-fixture verification is not required for UI implementation.
 
-9. **P12-T09 - Implement subscriptions/occurrence views**
+9. **[Deferred beyond MVP] P12-T09 - Implement subscriptions/occurrence views**
    - Dependency: P10-T04/P11-T01/P11-T03/P11-T04/P11-T07.
    - Read: `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: subscription UI.
    - Acceptance: cutoff controls are clear; generated occurrences, successful order/debit outcomes, and insufficient-balance skipped outcomes are displayed through approved APIs and statuses.
 
-10. **P12-T10 - Implement production wallet top-up pages**
+10. **[Deferred beyond MVP] P12-T10 - Implement production wallet top-up pages**
    - Dependency: P9-T05/P9-T06/P12-T08.
    - Approval: payment-provider and regulatory approval.
    - Read: `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
@@ -1033,9 +1043,7 @@ Customers need approved web experiences for catalogue, checkout, orders, wallet,
 ### Testing and verification
 - Component/unit tests.
 - Browser integration tests for catalogue-to-checkout.
-- COD/pending-payment UI tests.
-- Wallet top-up pending/success/failure tests.
-- Subscription cutoff/skip tests.
+- COD checkout/order UI tests. Online payment UI tests are deferred beyond MVP.
 - Keyboard and contrast spot checks.
 
 ### Definition of Done
@@ -1051,14 +1059,14 @@ Customers need approved web experiences for catalogue, checkout, orders, wallet,
 ## Phase 13: Admin Portal
 
 ### Objective
-Implement approved operational management for catalogue, orders, subscriptions, payments, and policies.
+Implement approved operational management for catalogue, one-time COD orders, COD settings, and policies.
 
 ### Why this phase is needed
 The MVP requires basic administrative control and operational visibility.
 
 ### Prerequisites/dependencies
 - The approved admin role and only the module APIs selected for the launch scope are stable.
-- P0-T03 role decisions and P0-T05/P0-T06 operational decisions.
+- P0-T03 role decisions and P0-T05 COD/lifecycle decisions.
 
 ### Implementation tasks
 1. **P13-T01 - Create admin route shell and permission-aware navigation**
@@ -1074,23 +1082,23 @@ The MVP requires basic administrative control and operational visibility.
    - Acceptance: approved product/variant/pricing/availability fields are manageable.
 
 3. **P13-T03 - Implement admin order queue/status controls**
-   - Dependency: P13-T01/P8-T06 plus P8-T07 for COD or P8-T08 for online journeys selected in the launch scope.
+   - Dependency: P13-T01/P8-T06/P8-T07 for COD orders.
    - Read: `docs/01_REQUIREMENTS.md`, `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: admin order UI.
-   - Acceptance: pending online orders cannot be manually marked successful; one-time cancellation unavailable.
+   - Acceptance: COD order management follows the approved lifecycle; one-time customer cancellation remains unavailable.
 
-4. **P13-T04 - Implement subscription/occurrence visibility**
+4. **[Deferred beyond MVP] P13-T04 - Implement subscription/occurrence visibility**
    - Dependency: P13-T01/P10-T04/P11-T01/P11-T03/P11-T04/P11-T07.
    - Read: `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: admin subscription UI.
    - Acceptance: admin can view subscriptions and occurrence history, including successful order/debit outcomes and insufficient-balance skipped outcomes; raw debit/occurrence creation controls are excluded.
 
-5. **P13-T05 - Implement payment reconciliation queue**
-   - Dependency: P13-T01/P8-T08/P9-T06, if online payment or production top-up is in the approved launch scope.
+5. **[Deferred beyond MVP] P13-T05 - Implement payment reconciliation queue**
+   - Dependency: P13-T01/P8-T08 in a future online-payment phase; no MVP dependency.
    - Approval: provider and trusted reconciliation decisions.
    - Read: `docs/04_API_CONTRACT.md`, `docs/05_DESIGN_SYSTEM.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: admin payment UI.
-   - Acceptance: reconciliation uses trusted backend/provider flow and never accepts free-text success.
+   - Acceptance (future phase only): reconciliation uses trusted backend/provider flow and never accepts free-text success. This task is not part of MVP acceptance.
 
 6. **P13-T06 - Implement approved policy management**
    - Dependency: P13-T01.
@@ -1102,13 +1110,12 @@ The MVP requires basic administrative control and operational visibility.
 ### Acceptance criteria
 - Admin routes enforce permissions.
 - Operational actions match approved rules.
-- No dashboard, inventory, refund, or delivery feature is invented.
+- No dashboard, inventory, online refund, or delivery feature is invented.
 
 ### Testing and verification
 - Admin authorization tests.
 - Catalogue/order action tests.
 - Payment reconciliation tests.
-- Subscription read-only coverage.
 - Responsive admin data-table checks.
 
 ### Definition of Done
@@ -1141,22 +1148,22 @@ Cross-module and financial workflows require end-to-end verification beyond unit
    - Expected: end-to-end test suite.
    - Acceptance: one COD order is created once with immutable snapshots.
 
-2. **P14-T02 - Build catalogue-to-online-payment journey**
+2. **[Deferred beyond MVP] P14-T02 - Build catalogue-to-online-payment journey**
    - Dependency: P7-T04/P8-T02/P8-T04/P8-T08/P12-T06.
    - Approval: payment provider and trusted verification decisions.
-   - Conditional: run only if online payment is included in P0-T07's selected launch scope.
+   - Conditional: only after a later approved phase introduces online payments; it is excluded from P0-T07 MVP journeys.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: provider test adapter/E2E tests.
    - Acceptance: pending, success, failure, duplicate callback, and reconciliation behavior pass.
 
-3. **P14-T03 - Build controlled wallet ledger journey**
+3. **[Deferred beyond MVP] P14-T03 - Build controlled wallet ledger journey**
    - Dependency: P9-T04.
    - Conditional: internal financial-integrity verification for wallet functionality; may proceed independently of production top-up or P0-T07 customer launch selection.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: ledger/concurrency integration tests.
    - Acceptance: controlled credits/debits reconcile balance and ledger, prevent overspend, and reject duplicate operations.
 
-4. **P14-T04 - Build approved production top-up journey**
+4. **[Deferred beyond MVP] P14-T04 - Build approved production top-up journey**
    - Dependency: P9-T06.
    - Approval: provider/legal.
    - Conditional: run only if production wallet top-up is included in P0-T07's selected launch scope.
@@ -1164,7 +1171,7 @@ Cross-module and financial workflows require end-to-end verification beyond unit
    - Expected: verified top-up/concurrency tests.
    - Acceptance: verified top-up credits once and a duplicate callback creates no duplicate ledger entry.
 
-5. **P14-T05 - Build subscription success/insufficient-balance journeys**
+5. **[Deferred beyond MVP] P14-T05 - Build subscription success/insufficient-balance journeys**
    - Dependency: P9-T03/P10-T04/P11-T01/P11-T03/P11-T04/P11-T07/P12-T09.
    - Conditional: run only if subscriptions are included in P0-T07's selected launch scope.
    - Read: `docs/03_DATABASE_SCHEMA.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/10_TESTING_STRATEGY.md`.
@@ -1173,10 +1180,10 @@ Cross-module and financial workflows require end-to-end verification beyond unit
 
 6. **P14-T06 - Build duplicate request/concurrency/authorization suite**
    - Dependency: the corresponding approved API/security journeys being verified.
-   - Conditional: execute only the duplicate/concurrency/authorization cases covered by journeys selected in P0-T07; wallet internal cases remain part of P14-T03 where wallet functionality is implemented.
+   - Conditional: execute only the duplicate/concurrency/authorization cases covered by one-time order journeys selected in P0-T07.
    - Read: `docs/01_REQUIREMENTS.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: integration suite.
-   - Acceptance: duplicate idempotency, cross-owner access, stale state, and wallet overspend fail safely.
+   - Acceptance: duplicate idempotency, cross-owner access, and stale state fail safely.
 
 7. **P14-T07 - Run responsive and accessibility verification**
    - Dependency: each selected P12 journey task and, if selected, the corresponding P13 admin task being verified.
@@ -1187,8 +1194,8 @@ Cross-module and financial workflows require end-to-end verification beyond unit
 
 ### Acceptance criteria
 - Every journey in the P0-T07 selected launch scope has at least one passing end-to-end test.
-- Selected payment, wallet, and occurrence replay cases are tested.
-- Provider-gated or optional journeys that are not selected do not block approval of the smaller selected launch scope.
+- COD checkout/order replay cases are tested.
+- Deferred online-payment journeys do not block approval or launch of the COD-only MVP.
 - Authorization/failure cases do not create partial or duplicate records.
 
 ### Testing and verification
@@ -1203,7 +1210,7 @@ Cross-module and financial workflows require end-to-end verification beyond unit
 - No unapproved feature is present.
 
 ### Potential risks/blockers
-- Missing provider test facilities or approved lifecycle decisions can block E2E verification.
+- Missing COD E2E prerequisites can block MVP verification. Provider test facilities and online lifecycle decisions affect only the deferred online-payment phase.
 
 ---
 
@@ -1218,7 +1225,7 @@ A tested application also needs migration, secret, backup, logging, security, an
 ### Prerequisites/dependencies
 - P0-T07 has selected the initial launch journeys.
 - P14 tasks for every selected launch journey are complete and passing.
-- P0 deployment/provider/legal/retention/hosting decisions.
+- P0 deployment/retention/hosting decisions relevant to COD MVP launch; online payment provider/legal decisions are deferred beyond MVP.
 
 ### Implementation tasks
 1. **P15-T01 - Configure production environment/secrets**
@@ -1239,7 +1246,7 @@ A tested application also needs migration, secret, backup, logging, security, an
    - Approval: operations.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/06_BUSINESS_RULES.md`, `docs/10_TESTING_STRATEGY.md`.
    - Expected: logging/health/monitoring configuration.
-   - Acceptance: application/payment/wallet/occurrence/database health is observable without secrets.
+   - Acceptance: application/COD order/database health is observable without secrets.
 
 4. **P15-T04 - Implement backup and restore procedure**
    - Dependency: P15-T01.
@@ -1252,7 +1259,7 @@ A tested application also needs migration, secret, backup, logging, security, an
    - Dependency: P15-T01 through P15-T04.
    - Read: `docs/02_ARCHITECTURE.md`, `docs/04_API_CONTRACT.md`, `docs/06_BUSINESS_RULES.md`.
    - Expected: security configuration/report.
-   - Acceptance: HTTPS/CORS/CSRF/auth/provider verification/log redaction reviewed; no raw card data stored.
+   - Acceptance: HTTPS/CORS/CSRF/authentication/log redaction reviewed; online provider verification and raw-card handling are deferred beyond MVP.
 
 6. **P15-T06 - Deploy and run smoke tests**
    - Dependency: P15-T01 through P15-T05.
@@ -1283,7 +1290,7 @@ A tested application also needs migration, secret, backup, logging, security, an
 
 ### Potential risks/blockers
 - Hosting, domains, TLS, backup, retention, and monitoring decisions are unresolved.
-- Payment/wallet legal approval may block launch.
+- Online payment provider approval does not block the COD-only MVP and is future-phase work.
 
 ---
 
@@ -1301,40 +1308,40 @@ These items do not require every product or provider decision to be finalized.
 
 #### Required before a specific feature or phase
 
-1. **P2/P4:** authentication provider/session strategy, account recovery, guest checkout, and admin role/permission scope.
-2. **P2/P5:** initial catalogue/product/variant combinations and exact serving/preparation applicability and meaning.
+1. **P2/P4:** authentication implementation details (OTP/session strategy, recovery implementation, and admin provisioning). DEC-026 approved no guest checkout and the one `ADMIN` role.
+2. **P2/P5:** initial catalogue/product/variant combinations, which specific products or variants offer each approved value, and catalogue availability/inventory behavior. Serving/preparation meanings and the `weight_grams` representation are approved by DEC-003 and DEC-031.
 3. **P2/P7/P8 COD:** currency, approved base product prices, delivery fees, taxes, invoice rules, discount/coupon rules, address/service-area validation, COD policy, complete payable calculation, and COD/order lifecycle.
-4. **P8/P12/P14 online payment:** payment provider, redirect flow, trusted server verification or verified callback, callback/signature mechanism, retry/expiry, refund/reversal, and final payment status transitions.
-5. **P9/P12/P14 wallet top-ups:** wallet legal/provider classification, top-up limits, currency, refund/reversal policy, and optional one-time wallet combination/split-payment rules.
-6. **P10/P11:** subscription cadence, recurrence format, timezone, daylight-saving behavior, renewal/end behavior, exact 12 AM cutoff semantics, and occurrence status/retry behavior.
-7. **P11/P12:** notification channel/provider, retry/deduplication, and whether skipped-occurrence notifications are included.
-8. **P13:** admin role-specific permissions, operational status transitions, and approved policy types.
-9. **P5/P7/P10/P11:** inventory source, stock/reservation/substitution behavior, and whether active subscriptions keep original or later catalogue prices.
-10. **P8/P9/P11/P15:** COD collection/settlement, refund/failed-delivery behavior, audit scope, and optional provider-event/audit tables.
-11. **P14/P15:** the founder-selected initial launch journey list and all unresolved blockers for only the journeys included in that list.
+4. **Deferred beyond MVP:** online payment provider, redirect flow, trusted server verification or verified callback, callback/signature mechanism, retry/expiry, reconciliation, online refund/reversal, and final payment status transitions.
+5. **P12/P13:** customer/admin COD order journeys, COD settings, and relevant policy decisions.
+6. **P13:** admin role-specific permissions, operational status transitions, and approved policy types.
+7. **P5/P7:** inventory source, stock/reservation/substitution behavior.
+8. **P8/P15:** approved COD collection, failed-delivery behavior, audit scope; online refund processing and optional provider-event tables are deferred beyond MVP.
+9. **P14/P15:** the founder-selected initial launch journey list and all unresolved blockers for only the journeys included in that list.
 
 #### Required before production launch
 
 1. Hosting provider, database hosting, domain names, TLS/DNS, environment and secret-management strategy.
 2. Database backup/restore schedule, retention/deletion policy, and recovery targets.
-3. Production payment provider and regulatory/wallet approvals.
+3. Production payment-provider and online-payment approvals are future-phase decisions and do not block MVP launch.
 4. Notification/operational communication approval and customer-support/escalation policy.
 5. Delivery model, service hours, fulfilment process, substitution/rejection, freshness/storage/packaging and failed-delivery policy.
 6. Monitoring, logging, alerting, security review, and production smoke-test approval.
 
 #### Safe to defer beyond MVP
 
-1. Final brand logo and hosted font assets.
-2. Advanced dashboard metrics.
-3. Loyalty, referrals, gamification, recommendations, or AI.
-4. Real-time delivery tracking.
-5. Advanced inventory forecasting/reservations.
-6. Multi-vendor payments/seller settlements.
-7. Distributed scheduling infrastructure.
-8. Redis, Kafka, Kubernetes, or microservices.
-9. Advanced personalization.
-10. Ratings/reviews.
-11. Complex nutrition or medical meal planning.
+1. All subscription creation/management, recurring schedules, automated order generation, occurrence processing, retries, and insufficient-balance handling.
+2. All wallet balances, top-ups, ledger/history, wallet checkout/deductions, refunds, and related APIs.
+3. Final brand logo and hosted font assets.
+4. Advanced dashboard metrics.
+5. Loyalty, referrals, gamification, recommendations, or AI.
+6. Real-time delivery tracking.
+7. Advanced inventory forecasting/reservations.
+8. Multi-vendor payments/seller settlements.
+9. Distributed scheduling infrastructure.
+10. Redis, Kafka, Kubernetes, or microservices.
+11. Advanced personalization.
+12. Ratings/reviews.
+13. Complex nutrition or medical meal planning.
 
 ### Recommended first implementation task
 
@@ -1351,17 +1358,12 @@ It is documentation and decision work, not application implementation. Do not st
 - `db: add customer and address migration`
 - `db: add catalogue migration`
 - `db: add cart and order migration`
-- `db: add subscription and occurrence migration`
-- `db: add wallet and payment migration`
 - `feat: add backend validation and error foundations`
 - `feat: add approved customer and admin authentication`
 - `feat: implement catalogue reads and admin management`
 - `feat: implement customer profile and addresses`
 - `feat: implement cart and checkout foundation`
 - `feat: implement COD and verified one-time orders`
-- `feat: implement wallet ledger and top-ups`
-- `feat: implement subscription management`
-- `feat: implement idempotent occurrence processing`
 - `feat: implement customer experience`
 - `feat: implement admin portal`
 - `test: add integration and end-to-end coverage`

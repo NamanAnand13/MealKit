@@ -1,10 +1,12 @@
 # MealBox
 
-MealBox is a Delhi NCR food-tech platform for recipe-based meal kits and fresh-cut vegetable preparation kits, available as one-time orders or recurring subscriptions.
+MealBox is a Delhi NCR food-tech platform for recipe-based meal kits and fresh-cut vegetable preparation kits. The MVP supports one-time orders paid by cash on delivery (COD) only. Online payments will be introduced in a future phase after MVP launch. Recurring subscriptions and all wallet functionality are deferred beyond MVP.
 
 ## Project status
 
-Documentation and planning are complete. Application implementation has not started.
+Documentation and planning are complete. Phase 1 foundation work and Flyway migrations V1 through V4 are complete.
+
+Catalogue, cart, checkout, order, authentication, COD and admin feature implementation remains pending. Online payment implementation is deferred beyond MVP. Existing migration files are database foundations only and do not represent implemented application features.
 
 ## Documentation
 

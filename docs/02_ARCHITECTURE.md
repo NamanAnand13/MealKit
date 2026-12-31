@@ -6,6 +6,8 @@ This document describes the proposed technical architecture for the MealBox MVP.
 - **Proposed**: a reasonable technical safeguard or implementation approach that requires approval.
 - **Unresolved**: a product, operational, provider, legal, or deployment decision still to be made.
 
+The approved MVP is limited to one-time orders paid by COD. Online payments will be introduced in a future phase after MVP launch. Subscription scheduling/processing and all wallet functionality described in this document are deferred beyond MVP and are retained only as future-scope reference.
+
 Detailed product rules remain in `00_PRODUCT_OVERVIEW.md`, `01_REQUIREMENTS.md`, and later project documents. This document does not override those sources.
 
 ## 1. Architecture Overview
@@ -16,18 +18,18 @@ The primary deployment units are:
 
 - A React web application for customers and administrators.
 - A Java Spring Boot REST API for business logic and persistence.
-- A PostgreSQL database for transactional data and wallet records.
+- A PostgreSQL database for transactional data.
 
 Confirmed:
 - React, TypeScript, Vite, Tailwind CSS, Java, Spring Boot, Maven, PostgreSQL, Flyway, and REST.
 - Recipe-based meal kits and fresh-cut vegetable preparation kits.
-- One-time orders and recurring subscriptions.
+- One-time orders.
 - Serving sizes of 1, 2, and 4 people.
-- Online payment and COD for one-time orders.
-- Optional wallet for one-time customers and mandatory wallet for subscriptions.
+- COD for one-time orders; online payments are deferred beyond MVP under DEC-037.
+- Subscriptions and wallet functionality are deferred beyond MVP.
 
 Proposed:
-- Domain modules for Catalogue, Cart and Checkout, Orders, Subscriptions, Wallet, Payments, Customers, and Administration.
+- Domain modules for Catalogue, Cart and Checkout, Orders, Customers, and Administration. An online Payments module is future scope only.
 - A module may depend on a public application service or domain interface from another module, but must not access that module's tables directly.
 
 ## 2. Technology Stack
@@ -40,7 +42,7 @@ Proposed:
 | API | REST/JSON | Confirmed |
 | Database | PostgreSQL | Confirmed |
 | Migrations | Flyway | Confirmed |
-| Backend scheduling | Spring scheduling or a scheduled JVM task | Proposed |
+| Backend scheduling | Subscription scheduler | Deferred beyond MVP |
 | Authentication | Spring Security with a provider or session strategy to be selected | Proposed |
 | Deployment | A single application build deployed on an MVP hosting platform | Proposed |
 
@@ -57,8 +59,6 @@ Spring Boot Modular Monolith
   |-- Catalogue
   |-- Cart / Checkout
   |-- Orders
-  |-- Subscriptions
-  |-- Wallet
   |-- Payments
   |-- Customers
   `-- Administration
@@ -74,8 +74,8 @@ Notification Provider <--- API ---> Spring Boot
 Responsibilities are separated as follows:
 
 - **Frontend:** presentation, browser state, validation for user experience, and REST API interaction.
-- **Backend:** authentication, authorization, business rules, payment verification, scheduling, wallet transactions, and operational workflows.
-- **Database:** durable source of truth for catalogue, orders, subscriptions, wallet ledger, payments, and audit records.
+- **Backend:** authentication, authorization, business rules, payment verification, and operational workflows.
+- **Database:** durable source of truth for catalogue, orders, payments, and audit records. Subscription and wallet data are deferred.
 - **External providers:** payment processing and approved notifications. External systems must not be assumed authoritative until their response or webhook is verified by MealBox.
 
 ## 4. Frontend Architecture
@@ -92,10 +92,10 @@ Frontend responsibilities:
 - Catalogue and product-detail presentation.
 - Cart totals and preparation/quantity selection.
 - Checkout submission and payment/COD selection.
-- Order, subscription, and wallet views.
-- Admin catalogue, order, subscription, payment, and policy screens.
+- Order views.
+- Admin catalogue, order, payment, and policy screens.
 
-The frontend must not calculate authoritative prices or wallet balances. The server must recalculate and validate totals, availability, and permitted actions.
+The frontend must not calculate authoritative prices or totals. The server must recalculate and validate totals, availability, and permitted actions.
 
 ## 5. Backend Architecture
 
@@ -114,13 +114,24 @@ Backend modules:
 - **Catalogue:** product categories, serving sizes, preparation options, pricing, and availability.
 - **Cart and Checkout:** customer cart and checkout validation.
 - **Orders:** one-time order records and status changes.
-- **Subscriptions:** subscription configuration, schedule state, rescheduling/cancellation rules, and occurrence generation.
-- **Wallet:** balances and append-only transaction ledger.
-- **Payments:** payment intents, provider callbacks, verification, COD records, and refund handling if approved.
+- **Online Payments (future scope only):** payment intents, provider callbacks, verification, and online refund handling if approved. No online-payments package is part of the MVP.
 - **Customers:** account and delivery information.
 - **Administration:** operational catalogue, order, payment, subscription, and policy management.
 
 No module should expose its internal entities directly as REST response models. Public DTOs should define the API contract.
+
+The initial Java package boundaries under `com.mealbox` are:
+
+```text
+com.mealbox
+|-- catalogue
+|-- customers
+|-- cart
+|-- orders
+`-- administration
+```
+
+Each module has an `application` package for explicitly exposed public application services/interfaces and an `internal` package for module-owned implementation. A module may import another module only through its `application` package; module internals and database tables are not cross-module APIs. Existing cross-cutting configuration and health-check packages remain under `com.mealbox.config` and `com.mealbox.health`. This initial structure does not add a generic shared package or the deferred online-payments module, and it does not imply that module business functionality has been implemented.
 
 ## 6. Database Architecture
 
@@ -131,12 +142,10 @@ The proposed data groups are:
 - Customer and account data.
 - Product catalogue, category, preparation options, serving sizes, price, and availability.
 - Cart, checkout, order, and order-item snapshots.
-- Subscription, schedule, and scheduled-occurrence records.
-- Wallet account, balance state, and append-only ledger.
-- Payment attempts, provider references, and payment status.
+- Future online payment attempts, provider references, and payment status (deferred beyond MVP).
 - Audit/status history and administrative changes.
 
-Order, subscription, and wallet records must preserve the submitted or applicable configuration rather than relying only on later catalogue changes.
+One-time order records must preserve the submitted configuration rather than relying only on later catalogue changes. Subscription and wallet schema proposals remain deferred; existing V4 fields are retained unchanged.
 
 Financial and scheduling operations will use PostgreSQL transactions where consistency is required. Constraints and unique keys should prevent duplicate critical records. Administrative and status changes should produce auditable records according to `01_REQUIREMENTS.md`.
 
@@ -145,38 +154,34 @@ The exact schema, entity relationships, and constraints remain unresolved until 
 ## 7. Authentication and Authorization
 
 **Confirmed:**
-- Customers must create an account to manage orders and subscriptions.
-- Administrators have access to an admin portal.
-- Authentication provider and role model are unresolved.
+- Customers authenticate with a phone number and OTP.
+- Customers must verify their phone number before ordering; guest checkout is not allowed.
+- Account recovery re-verifies the registered phone number. Loss of access requires manual support.
+- Administrators use a separate identity/access system with one MVP role, `ADMIN`.
+- There is no public admin signup, admin role hierarchy, or fine-grained permission system.
+- Protected APIs enforce authentication and authorization, and customer resources are owner-only.
 
 **Proposed:**
-- Use Spring Security.
-- Use one approved, secure authentication mechanism for all customer and admin sessions.
-- Separate customers and administrators with explicit authorization checks on every protected API.
-- Keep admin permissions limited to approved operational roles.
-- Store password credentials using a standard password-hashing mechanism if passwords are managed by MealBox.
+- Use Spring Security and secure the selected session or token mechanism over HTTPS.
+- Separate customer and admin identities and authorization checks at every protected API.
+- Keep admin permissions limited to the single approved `ADMIN` role unless a later decision changes them.
+- Use a standard password-hashing mechanism only if MealBox later manages password credentials; password management is not required by the approved phone/OTP approach.
+- Implement only provider-neutral OTP/session interfaces until P4-T01 selects the provider and session strategy.
 - Do not expose secrets or payment credentials in frontend code or repository files.
 
 **Unresolved:**
-- Session/JWT provider choice.
-- Exact customer registration and account recovery flow.
-- Guest checkout.
-- Administrative role names and permission matrix.
-- MFA and account-lockout requirements.
+- OTP provider.
+- Session-cookie versus JWT strategy and token/session configuration.
+- Customer OTP delivery, throttling, expiry, and account-lockout details.
+- Admin provisioning mechanism and MFA.
 
-## 8. Payment Integration
+## 8. Online Payment Integration — Deferred beyond MVP
 
-**Confirmed:**
-- One-time orders support online payment and COD.
-- Wallet top-ups are manual.
-- Wallet top-ups must be credited only after verified payment confirmation.
+The following online-payment design is retained as future-scope reference only. Online provider integrations, payment-attempt persistence/APIs, callbacks, reconciliation, and online refund workflows are not MVP requirements, dependencies, or implementation plans. COD is the only MVP payment method.
 
-**Proposed:**
+**Future-scope proposals:**
 - Keep the following flows as separate payment paths:
   - **One-time online checkout:** create a local payment attempt, initiate provider payment, reconcile provider confirmation, and create or confirm the one-time order only after verified success.
-  - **COD one-time order:** create the COD order without an external payment confirmation. Payment collection and fulfilment settlement remain subject to approved operational rules.
-  - **Manual wallet top-up:** create a local top-up request, obtain provider confirmation, and credit the wallet only after provider confirmation. The provider result does not determine the order path.
-  - **Subscription wallet debit:** deduct the preloaded MealBox Wallet in the database when a scheduled occurrence succeeds. This is an internal ledger debit, not an external recurring payment or recurring provider charge.
 - A payment attempt may use pending and failed technical states while provider confirmation is outstanding or unsuccessful. These states must not invent the final order status or refund behavior.
 - After provider confirmation, reconcile and make the payment outcome recoverable across webhook, redirect, retry, and server-confirmation paths.
 - A browser redirect or response is not sufficient proof of payment; provider verification or a signed/verifiable provider callback must be reconciled by the backend.
@@ -185,14 +190,15 @@ The exact schema, entity relationships, and constraints remain unresolved until 
 - Use provider payment references and signed/verifiable webhooks or server-side confirmation.
 - Confirm online payment before creating or committing a paid one-time order.
 - Use provider idempotency keys and local unique constraints to prevent duplicate processing.
-- Preserve COD as an order payment method and do not treat COD as a verified online payment.
-- Model one-time order payment, COD, manual wallet top-up, and subscription wallet debit records or references separately.
+- Wallet top-ups and subscription debits are deferred beyond MVP and are not implemented as payment paths.
 
-The exact payment-provider states, order status labels, checkout flow, refund behavior, webhook handling, taxes, invoicing, failed-payment behavior, and pending-payment expiry are unresolved.
+Provider selection, verification, callbacks, payment states/lifecycle, retries, expiry, reconciliation, and online refund processing remain future work under DEC-017. Do not introduce online payment APIs, payment-attempt tables, provider integrations, or callback infrastructure in the MVP.
 
-## 9. Subscription and Wallet Architecture
+## 9. Subscription and Wallet Architecture — Deferred beyond MVP
 
-**Confirmed:**
+The rules and safeguards in this section are retained as future-scope reference only. They are not MVP requirements or implementation prerequisites.
+
+**Approved future-scope rules:**
 - The wallet is optional for one-time order use and mandatory for subscriptions.
 - Wallet top-ups are manual.
 - A scheduled subscription occurrence must be skipped when balance is insufficient.
@@ -226,24 +232,28 @@ The exact balance storage strategy, ledger schema, notification timing, retry po
 **Confirmed:**
 - Orders retain products, quantities, preparation preferences, delivery details, and status.
 - Administrators can update order status manually.
-- One-time orders cannot be cancelled.
-- Exact status labels and operational fulfilment behavior are unresolved.
+- Customer-initiated cancellation of one-time orders is not allowed.
+- The approved lifecycle is `PLACED → CONFIRMED → PREPARING → READY_FOR_DISPATCH → OUT_FOR_DELIVERY → DELIVERED`.
+- `REJECTED` is permitted only before `CONFIRMED`.
+- `CANCELLED` is permitted only before `DELIVERED`.
+- `DELIVERED`, `REJECTED`, and `CANCELLED` are terminal states.
+- Admin may skip intermediate statuses only through valid transition validation.
+- Status changes are recorded immutably with previous status, new status, timestamp, admin identity, and optional reason.
 
 **Proposed flow:**
-1. Validate cart, catalogue availability, pricing, service area, and payment selection.
-2. For one-time online payment, preserve the local payment attempt in a pending state until provider confirmation. Do not create the fulfilled order as a successful payment until provider confirmation has been reconciled.
-3. If verification fails or remains unsuccessful, reject or leave the checkout without committing a paid order; the exact failure and retry status labels are unresolved.
-4. For COD, validate and create the order without an external payment confirmation.
-5. Create the online-confirmed order or COD order and order items atomically, returning exactly one order record and confirmation state.
-6. Transition status through approved administrative/operational actions and preserve status history.
+1. Validate cart, catalogue availability, pricing, service area, and COD eligibility.
+2. For COD, calculate the server-side payable amount and create the order without external payment verification; full cash collection occurs on delivery.
+3. Create the COD order and order items atomically, returning exactly one order record and confirmation state.
+4. Transition status through approved administrative/operational actions and preserve status history.
 
-**Unresolved order lifecycle:**
-- Exact status names and transitions are not approved.
-- The exact business meaning of a pending online-payment state, confirmed online-payment state, COD order state, and subsequent fulfilment states must be defined before implementation.
-- The requirements confirm operational categories for new, in-progress, completed, cancelled, and failed states, but do not confirm the final customer-visible label set or which transitions are allowed.
-- One-time orders cannot be cancelled; later status and fulfilment behavior remains subject to approved policy.
+Online checkout, payment verification, and payment-dependent order creation are deferred beyond MVP.
 
-For scheduled subscriptions:
+**Unresolved operational lifecycle details:**
+- Exact provider-pending and verification technical states.
+- Delivery/fulfilment process, failed-delivery behavior, and refund timing.
+- Inventory, substitution, and unavailable-item behavior.
+
+The following scheduled-subscription flow is deferred beyond MVP and is not part of MVP order processing:
 1. Identify the due, approved occurrence.
 2. Claim the occurrence with a database-level unique key and transaction/locking mechanism.
 3. Atomically verify the wallet balance under a wallet-row lock.
@@ -258,7 +268,7 @@ Scheduled processing must be idempotent so scheduler restarts, duplicate executi
 Integration boundaries should be provider-neutral and implementation-specific details should be isolated behind backend interfaces.
 
 Likely external systems:
-- Online payment provider.
+- Online payment provider and exact integration (deferred beyond MVP under DEC-017; not an MVP blocker).
 - Customer notification provider, if approved.
 - Delivery or fulfilment system, if selected.
 
@@ -291,7 +301,7 @@ Minimum proposed controls:
 - Add audit records for key status and administrative changes.
 - Limit logs and exports to approved operational need.
 
-The MVP should not store or process raw card details. PCI scope and the legal classification of the wallet are unresolved and require approved provider and legal review before launch.
+The MVP should not store or process raw card details. Any later wallet launch requires separate legal and provider review; this is not an MVP blocker while wallet functionality remains deferred.
 
 ## 13. Error Handling and Logging
 
@@ -302,12 +312,10 @@ The backend will record:
 - API errors and failed business operations.
 - Authentication failures without exposing credentials.
 - Payment verification and reconciliation outcomes.
-- Wallet credit/debit/refund/reversal outcomes.
-- Scheduled-occurrence success, skip, and failure outcomes.
-- Key order and subscription status changes.
+- Key one-time order status changes.
 - Administrative updates.
 
-Logs must include a correlation ID for tracing a request or scheduled occurrence where practical. Sensitive fields must be omitted or redacted.
+Logs must include a correlation ID for tracing a request or background task where practical. Sensitive fields must be omitted or redacted.
 
 The frontend should map API errors to clear user-visible messages and avoid silently retrying an operation that might have side effects.
 
@@ -319,10 +327,9 @@ The frontend should map API errors to clear user-visible messages and avoid sile
 - Run PostgreSQL in a managed or separately maintained database service.
 - Configure the frontend, backend, database, payment, and notification environments independently.
 - Run Flyway migrations before or safely during backend startup using a controlled deployment process.
-- Use an in-process scheduler within the modular monolith for the initial single-instance MVP. This is suitable for the confirmed MVP scale if the application is operated as one backend instance.
-- Persist scheduled-occurrence state in PostgreSQL and use database-level uniqueness and transaction/locking mechanisms so an application restart or scheduler retry cannot duplicate an order or wallet debit.
+- Subscription scheduling is deferred beyond MVP and is not part of the initial deployment.
 
-If multiple backend instances are introduced later, each instance must coordinate occurrence claims through PostgreSQL row locks or transaction-safe lease/processing-state mechanisms; database unique constraints remain mandatory. Duplicate-instance execution must not create duplicate orders or wallet debits. Distributed scheduling infrastructure, Redis, and Kafka are not required for the MVP and should not be introduced without a later documented requirement.
+If subscription scheduling is approved for a later phase, its coordination and duplicate-prevention design must be revisited then. Distributed scheduling infrastructure, Redis, and Kafka are not required for the MVP.
 
 This remains one application deployment. Kubernetes and container orchestration are not required for the MVP.
 
@@ -331,7 +338,6 @@ This remains one application deployment. Kubernetes and container orchestration 
 - Environment and domain names.
 - Database hosting and backup procedure.
 - TLS, DNS, and certificate management.
-- Scheduler reliability and monitoring.
 - Retention and data-deletion policy.
 
 ## 15. Scalability Considerations
@@ -339,8 +345,7 @@ This remains one application deployment. Kubernetes and container orchestration 
 The MVP should scale vertically and with a small number of application instances only if later load requires it. PostgreSQL is the first scaling and consistency boundary.
 
 Proposed controls:
-- Add database indexes for expected catalogue, order, subscription, and wallet queries.
-- Keep scheduled processing batched and idempotent.
+- Add database indexes for expected catalogue and one-time order queries.
 - Avoid unnecessary synchronous external-provider calls.
 - Monitor database and application health.
 - Add caching only when measured data shows it is needed.
@@ -354,9 +359,8 @@ There is no confirmed launch volume or response-time target. Redis, distributed 
 | Modular monolith | Confirmed | Matches MVP maintainability and the prohibition on microservices | Requires module discipline and eventual extraction if scale demands |
 | React/TypeScript/Vite frontend | Confirmed | Browser application required by the MVP | SPA deployment and client state require care |
 | Spring Boot modular backend | Confirmed | Fits Java/Spring/Maven stack and beginner-friendly implementation | A monolith can become large without module boundaries |
-| PostgreSQL transactions | Confirmed stack; proposed strategy | Strong consistency for wallet and scheduled orders | Database must remain the consistency boundary |
-| Spring-scheduled subscription processing | Proposed | Simple for launch and no extra infrastructure | Scheduling and recovery must be designed carefully |
-| Append-only wallet ledger | Proposed | Supports auditability and reversals | More storage and implementation complexity than a balance-only model |
+| PostgreSQL transactions | Confirmed stack; proposed strategy | Strong consistency for one-time orders and payments | Database must remain the consistency boundary |
+| Subscription and wallet processing | Deferred beyond MVP | Excluded from MVP scope | Revisit design only after later approval |
 | Provider-neutral payment adapter | Proposed | Limits coupling and supports provider reconciliation | Provider-specific callback behavior still needs implementation |
 
 ## 17. Unresolved Technical Questions
@@ -364,16 +368,16 @@ There is no confirmed launch volume or response-time target. Redis, distributed 
 The following decisions require founder, operational, legal, or technical approval:
 
 1. Payment provider and exact online-payment/checkout integration.
-2. Wallet legal and payment-provider classification, including RBI and pre-launch legal review.
-3. Authentication provider, account recovery, guest checkout, admin roles, and MFA.
-4. Exact database entities and constraints in `03_DATABASE_SCHEMA.md`.
-5. REST endpoints and response shapes in `04_API_CONTRACT.md`.
-6. Subscription cadence, renewal timing, end behavior, and recurrence format.
-7. Exact order and subscription status names.
-8. Refund, failed-payment, failed-delivery, cancellation, and substitution policies.
-9. Notification channel/provider and notification retry policy.
-10. Delivery model, service-area data, fulfilment process, and delivery partner.
-11. Inventory source and availability behavior.
-12. Taxes, invoicing, discounts, coupons, delivery fees, and exact pricing rules.
-13. Hosting, database backup/restore, retention, and recovery targets.
-14. Launch volume, availability targets, and performance targets.
+2. OTP provider, phone verification delivery/expiry, session/token strategy, admin provisioning, and MFA.
+3. Exact database entities and constraints in `03_DATABASE_SCHEMA.md`.
+4. REST endpoints and response shapes in `04_API_CONTRACT.md`.
+5. Exact one-time order status names.
+6. Refund, failed-payment, failed-delivery, cancellation, and substitution policies.
+7. Notification channel/provider and notification retry policy.
+8. Delivery model, service-area data, fulfilment process, and delivery partner.
+9. Inventory source and availability behavior.
+10. Taxes, invoicing, discounts, coupons, delivery fees, and exact pricing rules.
+11. Hosting, database backup/restore, retention, and recovery targets.
+12. Launch volume, availability targets, and performance targets.
+
+Subscription cadence and wallet legal/provider decisions are deferred with those features and do not block the MVP.

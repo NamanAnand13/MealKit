@@ -2,6 +2,8 @@
 
 This document describes a practical, incremental way to verify MealBox MVP work. Test only behavior in the task's scope and follow approved requirements; proposed or unresolved behavior is not a test expectation.
 
+MVP verification covers one-time COD orders only. Online payment, subscription, and wallet checks are future-scope references and are not MVP release gates.
+
 ## 1. Testing Principles
 
 - Test each task at the level appropriate to its scope.
@@ -30,10 +32,8 @@ Test relevant backend behavior for each task:
 - API request and response behavior, including errors and authorization.
 - Authentication and authorization for permitted and denied access.
 - Transaction boundaries: a failed operation must not leave partial changes.
-- Wallet ledger consistency, non-negative balances, and concurrent debits where wallet behavior is implemented.
 - Idempotency and duplicate request handling, including rejection of an idempotency key reused with a different payload.
-- Subscription occurrence generation and duplicate prevention.
-- Payment verification and fulfilment eligibility; an order is not fulfilment-eligible until trusted server-side verification succeeds.
+- COD order creation, full cash collection terms, and order fulfilment lifecycle.
 
 Test proposed technical mechanisms only when they are approved and implemented; test the applicable confirmed business rules regardless of implementation details.
 
@@ -44,31 +44,30 @@ For frontend work in scope, check:
 - Components render and respond correctly to user interactions.
 - Forms accept valid input and clearly identify invalid input.
 - Loading, empty, success, and error states are understandable.
-- Approved customer checkout and subscription journeys work as intended.
+- Approved one-time customer checkout journeys work as intended.
 - Layout remains usable on supported mobile and desktop sizes, with basic accessibility checks such as keyboard access, labels, and clear focus.
 - Admin workflows work only where they are included in the approved launch scope.
 
 ## 5. Critical Business Rule Tests
 
-Add or run focused tests for these rules when the related behavior is implemented:
+Add or run focused tests for these MVP rules:
 
 - One-time orders cannot be cancelled.
-- Online-payment orders are not fulfilment-eligible before trusted server-side verification.
-- Subscription orders require sufficient wallet balance.
-- Insufficient balance skips the occurrence without creating an order or debit.
-- A later wallet top-up does not restore a skipped occurrence.
-- Wallet balance cannot become negative, including under concurrent debits.
-- Duplicate subscription occurrences and duplicate payment events are handled safely without duplicate orders, debits, or credits.
-- Subscription cancellation and rescheduling respect the approved 12 AM cutoff. The timezone and exact boundary interpretation must be approved before testing that boundary; do not assume them.
-- Client requests cannot directly mutate wallet ledger entries.
+- COD is available only when enabled; changing the setting does not affect existing orders.
+
+Future-scope tests, to be added only after subscriptions or wallet functionality are approved, include occurrence generation/retries, wallet balance/ledger integrity, insufficient-balance skips, wallet top-ups/refunds, and subscription cutoffs.
+
+## 5.1 Implemented Migration Verification
+
+Migration tests verify V1-V5, including the core customer, address, catalogue, cart, and one-time-order relationships, uniqueness constraints, delete behavior, and documented base indexes. The V5 test also validates Flyway history and confirms a repeat migrate call applies no migrations. These tests do not verify application catalogue, cart, checkout, order, authentication, COD administration, online payment, or admin APIs because those features have not been implemented. Online payment tests are deferred beyond MVP.
 
 ## 6. Test Data and Environment
 
 - Use isolated, disposable test data and a safe test database that cannot affect production.
-- Use synthetic customer, order, wallet, and payment data. Never use production customer or payment data in automated tests.
+- Use synthetic customer and order data. Never use production customer data in automated tests. Future payment integration tests must use synthetic payment data.
 - Keep test credentials and provider test settings separate from production configuration.
 - Clean up or reset test data safely so tests can run repeatedly.
-- Use provider sandboxes or controlled test responses only when the related integration is approved and available.
+- Use provider sandboxes or controlled test responses only in a future phase when an online-payment integration is approved and available.
 
 ## 7. Test Execution and Reporting
 

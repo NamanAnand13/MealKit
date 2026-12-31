@@ -15,7 +15,7 @@ MealBox is a Delhi NCR-based food-tech platform that makes home cooking more con
 
 The problem MealBox addresses is the convenience gap in everyday cooking: customers want ready-to-use food-kit solutions but do not have to be sold a broad or highly customized food product range.
 
-The product vision is to provide a simple, reliable MVP built around these two category-focused offerings, with both one-time purchasing and recurring subscription support.
+The product vision is to provide a simple, reliable MVP built around these two category-focused offerings and one-time purchases. Recurring subscriptions are deferred beyond the MVP.
 
 ### Proposed assumption
 
@@ -31,7 +31,8 @@ These assumptions should be confirmed by the founder before detailed positioning
 MealBox sells prepared food-kit solutions through:
 
 - One-time orders.
-- Recurring subscriptions.
+
+The MVP supports one-time orders only. Recurring subscriptions are deferred beyond the MVP.
 
 The initial market is Delhi NCR.
 
@@ -40,7 +41,7 @@ The initial market is Delhi NCR.
 - Taxes, refund terms, and pricing policy details must be defined through approved business processes.
 - The MVP should use a simple order and fulfilment model rather than a marketplace or complex seller network.
 
-Product prices, subscription prices, delivery fees, discounts, and coupons are managed by the administration through the admin portal. No exact values are confirmed.
+Product prices, delivery fees, discounts, and coupons are managed by the administration through the admin portal. No exact values are confirmed. Subscription pricing is deferred with subscriptions.
 
 ## 3. Product categories
 
@@ -89,23 +90,13 @@ Specific expansion areas after Faridabad, service hours, and pin-code coverage a
 
 Customers must be able to select products, choose supported options, add them to a cart, and place an order for a single purchase.
 
-One-time orders cannot be cancelled.
+One-time orders cannot be cancelled by customers. The approved admin rejection and cancellation lifecycle remains unchanged.
 
-Customers can pay using online payment or cash on delivery.
+MVP one-time orders use cash on delivery (COD) only. Online payments are deferred until after MVP launch.
 
-### Recurring subscriptions
+### Recurring subscriptions — deferred beyond MVP
 
-Customers must be able to choose a supported recurring purchasing schedule and receive the subscribed products according to that schedule.
-
-Subscriptions use the prepaid MealBox Wallet and automated wallet deductions.
-
-The customer may manually top up the wallet. Wallet use is optional for one-time orders but mandatory for subscriptions.
-
-If the wallet has insufficient balance at the scheduled order deduction, MealBox must notify the customer and skip the scheduled order.
-
-Subscription rescheduling or cancellation is allowed until 12 AM before the scheduled order.
-
-The exact subscription cadence, renewal timing, and end-date behavior are unresolved and must be approved before implementation.
+Subscription creation and management, recurring schedules, automated order generation, occurrence processing, retries, and insufficient-balance handling are outside the MVP. All wallet functionality, including manual top-ups and automated deductions, is also deferred. These previously documented rules are retained as future-scope reference only and are not MVP requirements.
 
 ## 7. Customer value proposition
 
@@ -113,14 +104,14 @@ The exact subscription cadence, renewal timing, and end-date behavior are unreso
 
 - Convenient food-kit solutions for recipe preparation.
 - Reduced vegetable preparation work.
-- Support for both one-time and recurring purchases.
+- Support for one-time purchases.
 - A simple, reliable, category-focused experience.
 
 ### Proposed assumptions
 
 - A clear product description and preparation or recipe information will reduce ordering uncertainty.
 - A small, dependable catalogue is preferable to an expansive catalogue during MVP launch.
-- Transparent availability, order status, and subscription status will be important for customer trust.
+- Transparent availability and order status will be important for customer trust.
 
 ## 8. High-level customer journey
 
@@ -131,12 +122,11 @@ The exact subscription cadence, renewal timing, and end-date behavior are unreso
 3. The customer selects a product and any supported preparation options or serving size.
 4. The customer reviews the items and quantities in the cart.
 5. The customer provides checkout and delivery details.
-6. The customer places and pays for an order using online payment or cash on delivery.
+6. The customer places a one-time order using cash on delivery (COD).
 7. MealBox confirms and prepares the order.
 8. The customer receives status updates and the order is delivered according to the approved launch process.
-9. For subscription customers, the system schedules future deliveries and allows only the approved subscription management actions.
 
-Delivery timing, status-update details, and subscription cadence are not confirmed.
+Delivery timing and status-update details are not confirmed. Online payments, subscriptions, and wallet functionality are deferred beyond MVP.
 
 ## 9. Operational considerations and unresolved assumptions
 
@@ -150,7 +140,6 @@ MealBox must be usable only within the operational capabilities that are approve
 - Catalogue size and replenishment approach.
 - Product substitution or removal rules for unavailable items.
 - Refund and failed-delivery policies.
-- Subscription cadence and renewal rules.
 - Customer support channel and escalation process.
 - Order-status labels and customer notification method.
 - Tax and invoicing policy.

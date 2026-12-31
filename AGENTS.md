@@ -4,7 +4,9 @@
 MealBox is a Delhi NCR-based food-tech platform offering:
 - Recipe-based meal kits.
 - Fresh-cut vegetable preparation kits.
-- One-time orders and recurring subscriptions.
+- One-time orders as the MVP.
+
+The MVP supports cash on delivery (COD) only. Online payments will be introduced in a future phase after MVP launch. Recurring subscriptions and all wallet functionality are deferred beyond the MVP.
 
 The goal is to build a simple, reliable MVP before introducing advanced features.
 
